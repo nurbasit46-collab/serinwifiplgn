@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Pelanggan Serin Wifi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .card-hover:hover { transform: translateY(-2px); transition: all 0.3s ease; }
+        .search-focus:focus { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <div class="bg-white shadow-lg border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">📡 Data Pelanggan Serin Wifi</h1>
+                    <p class="text-gray-600 mt-1">Lokasi Desa Kalianyar Kecamatan Tamanan Bondowoso</p>
+                    <p class="text-blue-600 mt-1 font-medium">📞 HP Admin : 085259061767</p>
+                </div>
+                <div class="bg-blue-100 px-4 py-2 rounded-lg">
+                    <span class="text-blue-800 font-semibold" id="totalCustomers">97 Pelanggan</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <!-- Search -->
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">🔍 Cari Pelanggan</label>
+                    <input type="text" id="searchInput" placeholder="Masukkan nama pelanggan..." 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg search-focus focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                </div>
+                
+                <!-- Filter Wilayah -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">🌍 Filter Wilayah</label>
+                    <select id="wilayahFilter" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Semua Wilayah</option>
+                        <option value="1">Wilayah 1</option>
+                        <option value="2">Wilayah 2</option>
+                        <option value="3">Wilayah 3</option>
+                    </select>
+                </div>
+                
+                <!-- Filter Modem -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">📶 Filter Modem</label>
+                    <select id="modemFilter" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Semua Modem</option>
+                        <option value="TP-Link">TP-Link</option>
+                        <option value="D-link">D-link</option>
+                        <option value="Tenda">Tenda</option>
+                        <option value="Mercusys">Mercusys</option>
+                        <option value="ZTE">ZTE</option>
+                        <option value="Huawei">Huawei</option>
+                        <option value="Fiberhome">Fiberhome</option>
+                        <option value="zyrex">Zyrex</option>
+                    </select>
+                </div>
+                
+                <!-- Filter Paket -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">💰 Filter Paket</label>
+                    <select id="paketFilter" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Semua Paket</option>
+                        <option value="regular">Regular</option>
+                        <option value="50k">Premium 50k</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="mt-4 flex justify-between">
+                <button id="addCustomerBtn" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                    ➕ Tambah Pelanggan
+                </button>
+                <button id="resetBtn" class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                    🔄 Reset Filter
+                </button>
+            </div>
+        </div>
+
+        <!-- Customer Grid -->
+        <div id="customerGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Customer cards will be generated here -->
+        </div>
+
+        <!-- No Results Message -->
+        <div id="noResults" class="hidden text-center py-12">
+            <div class="text-gray-400 text-6xl mb-4">🔍</div>
+            <h3 class="text-xl font-semibold text-gray-600 mb-2">Tidak ada data ditemukan</h3>
+            <p class="text-gray-500">Coba ubah kata kunci pencarian atau filter Anda</p>
+        </div>
+    </div>
+
+    <!-- Modal for Add/Edit Customer -->
+    <div id="customerModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md mx-4">
+            <div class="flex items-center justify-between mb-6">
+                <h2 id="modalTitle" class="text-xl font-bold text-gray-900">Tambah Pelanggan</h2>
+                <button id="closeModal" class="text-gray-400 hover:text-gray-600 text-2xl">×</button>
+            </div>
+            
+            <form id="customerForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nama Pelanggan</label>
+                    <input type="text" id="customerName" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">IP Address</label>
+                    <input type="text" id="customerIP" required pattern="^10\.10\.(10|21|30)\.\d{1,3}$" placeholder="10.10.21.1" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Wilayah</label>
+                    <select id="customerWilayah" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Pilih Wilayah</option>
+                        <option value="1">Wilayah 1</option>
+                        <option value="2">Wilayah 2</option>
+                        <option value="3">Wilayah 3</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Modem</label>
+                    <select id="customerModem" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Pilih Modem</option>
+                        <option value="TP-Link">TP-Link</option>
+                        <option value="D-link">D-link</option>
+                        <option value="Tenda">Tenda</option>
+                        <option value="Mercusys">Mercusys</option>
+                        <option value="ZTE">ZTE</option>
+                        <option value="Huawei">Huawei</option>
+                        <option value="Fiberhome">Fiberhome</option>
+                        <option value="zyrex">Zyrex</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Paket</label>
+                    <select id="customerPaket" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Pilih Paket</option>
+                        <option value="regular">Regular</option>
+                        <option value="50k">Premium 50k</option>
+                    </select>
+                </div>
+                
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" id="cancelBtn" class="flex-1 px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                        Batal
+                    </button>
+                    <button type="submit" id="saveBtn" class="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Data pelanggan - Load from localStorage or use default data
+        let customers = JSON.parse(localStorage.getItem('serinWifiCustomers')) || [
+            {name: "anto", ip: "10.10.21.1", wilayah: "1", modem: "TP-Link", paket: "regular"},
+            {name: "asmari", ip: "10.10.21.2", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "angga (50k)", ip: "10.10.21.3", wilayah: "1", modem: "Tenda", paket: "50k"},
+            {name: "budi", ip: "10.10.21.4", wilayah: "1", modem: "TP-Link", paket: "regular"},
+            {name: "dayat", ip: "10.10.21.5", wilayah: "1", modem: "TP-Link", paket: "regular"},
+            {name: "sanah", ip: "10.10.21.6", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "cak-igin", ip: "10.10.21.7", wilayah: "1", modem: "TP-Link", paket: "regular"},
+            {name: "tklaela", ip: "10.10.21.8", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "ucik", ip: "10.10.21.9", wilayah: "1", modem: "TP-Link", paket: "regular"},
+            {name: "yuli", ip: "10.10.21.10", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "wiwik", ip: "10.10.21.11", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "bagus", ip: "10.10.21.12", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "imatoyo", ip: "10.10.21.13", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "yoyok", ip: "10.10.21.14", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "adhim", ip: "10.10.21.15", wilayah: "1", modem: "TP-Link", paket: "regular"},
+            {name: "ali", ip: "10.10.21.16", wilayah: "1", modem: "Mercusys", paket: "regular"},
+            {name: "suntomo", ip: "10.10.21.17", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "dina", ip: "10.10.21.18", wilayah: "1", modem: "D-link", paket: "regular"},
+            {name: "yusum (50k)", ip: "10.10.21.19", wilayah: "1", modem: "Tenda", paket: "50k"},
+            {name: "subhan (50k)", ip: "10.10.21.20", wilayah: "1", modem: "TP-Link", paket: "50k"},
+            {name: "roki (50k)", ip: "10.10.21.21", wilayah: "1", modem: "D-link", paket: "50k"},
+            {name: "obet", ip: "10.10.21.22", wilayah: "1", modem: "Tenda", paket: "regular"},
+            {name: "aditkrim (50k)", ip: "10.10.21.23", wilayah: "1", modem: "D-link", paket: "50k"},
+            {name: "sofiarip (50k)", ip: "10.10.21.24", wilayah: "1", modem: "Tenda", paket: "50k"},
+            {name: "vina (50k)", ip: "10.10.21.25", wilayah: "1", modem: "Tenda", paket: "50k"},
+            {name: "dicky (50k)", ip: "10.10.21.26", wilayah: "1", modem: "D-link", paket: "50k"},
+            {name: "riski", ip: "10.10.10.250", wilayah: "2", modem: "D-link", paket: "regular"},
+            {name: "ulan (50k)", ip: "10.10.10.251", wilayah: "2", modem: "D-link", paket: "50k"},
+            {name: "ferdi", ip: "10.10.10.252", wilayah: "2", modem: "TP-Link", paket: "regular"},
+            {name: "cak kari (50k)", ip: "10.10.10.253", wilayah: "2", modem: "D-link", paket: "50k"},
+            {name: "irwan", ip: "10.10.10.249", wilayah: "2", modem: "D-link", paket: "regular"},
+            {name: "wait (50k)", ip: "10.10.10.248", wilayah: "2", modem: "Tenda", paket: "50k"},
+            {name: "sipol", ip: "10.10.10.247", wilayah: "2", modem: "Tenda", paket: "regular"},
+            {name: "sofyan", ip: "10.10.10.246", wilayah: "2", modem: "Tenda", paket: "regular"},
+            {name: "budiasmr", ip: "10.10.10.245", wilayah: "2", modem: "Tenda", paket: "regular"},
+            {name: "ZTE-5G", ip: "10.10.10.1", wilayah: "3", modem: "ZTE", paket: "regular"},
+            {name: "tenda cak igin", ip: "10.10.10.2", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "eka", ip: "10.10.10.3", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "deket tiang rahem", ip: "10.10.10.4", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "bu iin", ip: "10.10.10.5", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "rofi", ip: "10.10.10.6", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "nuri timurnya obet", ip: "10.10.10.7", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "bek har", ip: "10.10.10.8", wilayah: "3", modem: "Fiberhome", paket: "regular"},
+            {name: "dani", ip: "10.10.10.9", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "rajak", ip: "10.10.10.10", wilayah: "3", modem: "Huawei", paket: "regular"},
+            {name: "devi", ip: "10.10.10.11", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "yu rofi", ip: "10.10.10.12", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "imron", ip: "10.10.10.13", wilayah: "3", modem: "Huawei", paket: "regular"},
+            {name: "ifah", ip: "10.10.10.14", wilayah: "3", modem: "Huawei", paket: "regular"},
+            {name: "pak alan", ip: "10.10.10.15", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "juriya", ip: "10.10.10.16", wilayah: "3", modem: "Huawei", paket: "regular"},
+            {name: "ba to pijat", ip: "10.10.10.17", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "fahri", ip: "10.10.10.18", wilayah: "3", modem: "Fiberhome", paket: "regular"},
+            {name: "bek sucip", ip: "10.10.10.19", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "p. bakir", ip: "10.10.10.20", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "hamzah", ip: "10.10.10.21", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "misuk", ip: "10.10.10.22", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "senol", ip: "10.10.10.23", wilayah: "3", modem: "ZTE", paket: "regular"},
+            {name: "p. Rizal / luz", ip: "10.10.10.24", wilayah: "3", modem: "Fiberhome", paket: "regular"},
+            {name: "cak essan", ip: "10.10.10.25", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "tiang rosi", ip: "10.10.10.26", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "sugeng", ip: "10.10.10.27", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "afi sodara wulan", ip: "10.10.10.28", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "lek apan", ip: "10.10.10.29", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "bu faiz", ip: "10.10.10.30", wilayah: "3", modem: "ZTE", paket: "regular"},
+            {name: "halili", ip: "10.10.10.31", wilayah: "3", modem: "Mercusys", paket: "regular"},
+            {name: "warung kikil", ip: "10.10.10.32", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "ahmad", ip: "10.10.10.33", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "riski juto", ip: "10.10.10.34", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "candra", ip: "10.10.10.35", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "mbahnya rizki", ip: "10.10.10.36", wilayah: "3", modem: "Mercusys", paket: "regular"},
+            {name: "iin", ip: "10.10.10.37", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "cak essan dapur", ip: "10.10.10.38", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "aril", ip: "10.10.10.39", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "jerry", ip: "10.10.10.40", wilayah: "3", modem: "Mercusys", paket: "regular"},
+            {name: "pipin", ip: "10.10.10.41", wilayah: "3", modem: "Huawei", paket: "regular"},
+            {name: "iyan kikil", ip: "10.10.10.42", wilayah: "3", modem: "Huawei", paket: "regular"},
+            {name: "lek si rongsokan", ip: "10.10.10.43", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "peng", ip: "10.10.10.44", wilayah: "3", modem: "Fiberhome", paket: "regular"},
+            {name: "p. romi", ip: "10.10.10.45", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "wiro", ip: "10.10.10.46", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "bu lia", ip: "10.10.10.47", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "fadli", ip: "10.10.10.48", wilayah: "3", modem: "Fiberhome", paket: "regular"},
+            {name: "pak lim", ip: "10.10.10.49", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "maki", ip: "10.10.10.50", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "iwan", ip: "10.10.10.51", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "ramli", ip: "10.10.10.52", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "di rumah salim", ip: "10.10.10.53", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "kamelia", ip: "10.10.10.54", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "totok", ip: "10.10.10.55", wilayah: "3", modem: "D-link", paket: "regular"},
+            {name: "endut", ip: "10.10.10.56", wilayah: "3", modem: "zyrex", paket: "regular"},
+            {name: "venti", ip: "10.10.10.57", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "tomo mi ayam", ip: "10.10.10.58", wilayah: "3", modem: "TP-Link", paket: "regular"},
+            {name: "dodo timur lapangan", ip: "10.10.10.59", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "novi lapangan", ip: "10.10.10.60", wilayah: "3", modem: "Tenda", paket: "regular"},
+            {name: "pak ferdi", ip: "10.10.10.61", wilayah: "3", modem: "ZTE", paket: "regular"},
+            {name: "cici_lek samsul", ip: "10.10.10.62", wilayah: "3", modem: "ZTE", paket: "regular"}
+        ];
+
+        let filteredCustomers = [...customers];
+
+        // Save data to localStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('serinWifiCustomers', JSON.stringify(customers));
+        }
+
+        // Get modem icon
+        function getModemIcon(modem) {
+            const icons = {
+                'TP-Link': '🔵',
+                'D-link': '🟢', 
+                'Tenda': '🟡',
+                'Mercusys': '🟣',
+                'ZTE': '🔴',
+                'Huawei': '🟠',
+                'Fiberhome': '⚪',
+                'zyrex': '⚫'
+            };
+            return icons[modem] || '📶';
+        }
+
+        // Create customer card
+        function createCustomerCard(customer) {
+            const isPremium = customer.paket === '50k';
+            return `
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover border-l-4 ${isPremium ? 'border-l-yellow-400' : 'border-l-blue-400'}">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                                ${customer.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-gray-900 text-lg">${customer.name}</h3>
+                                ${isPremium ? '<span class="inline-block bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full font-medium">Premium 50k</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600 text-sm">IP Address</span>
+                            <a href="http://${customer.ip}" target="_blank" class="font-mono text-sm bg-gray-100 hover:bg-blue-100 px-2 py-1 rounded transition-colors text-blue-600 hover:text-blue-800 hover:underline">${customer.ip}</a>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600 text-sm">Wilayah</span>
+                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm font-medium">Wil ${customer.wilayah}</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600 text-sm">Modem</span>
+                            <span class="flex items-center space-x-1">
+                                <span>${getModemIcon(customer.modem)}</span>
+                                <span class="text-sm font-medium">${customer.modem}</span>
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="mt-4 pt-4 border-t border-gray-200 flex space-x-2">
+                        <button onclick="editCustomer('${customer.ip}')" class="flex-1 px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors">
+                            ✏️ Edit
+                        </button>
+                        <button onclick="deleteCustomer('${customer.ip}')" class="flex-1 px-3 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors">
+                            🗑️ Hapus
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render customers
+        function renderCustomers() {
+            const grid = document.getElementById('customerGrid');
+            const noResults = document.getElementById('noResults');
+            
+            if (filteredCustomers.length === 0) {
+                grid.innerHTML = '';
+                noResults.classList.remove('hidden');
+            } else {
+                noResults.classList.add('hidden');
+                grid.innerHTML = filteredCustomers.map(createCustomerCard).join('');
+            }
+            
+            // Update counter
+            document.getElementById('totalCustomers').textContent = `${filteredCustomers.length} Pelanggan`;
+        }
+
+        // Filter function
+        function filterCustomers() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const wilayahFilter = document.getElementById('wilayahFilter').value;
+            const modemFilter = document.getElementById('modemFilter').value;
+            const paketFilter = document.getElementById('paketFilter').value;
+
+            filteredCustomers = customers.filter(customer => {
+                const matchesSearch = customer.name.toLowerCase().includes(searchTerm) || 
+                                    customer.ip.includes(searchTerm);
+                const matchesWilayah = !wilayahFilter || customer.wilayah === wilayahFilter;
+                const matchesModem = !modemFilter || customer.modem === modemFilter;
+                const matchesPaket = !paketFilter || customer.paket === paketFilter;
+                
+                return matchesSearch && matchesWilayah && matchesModem && matchesPaket;
+            });
+
+            renderCustomers();
+        }
+
+        // Reset filters
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('wilayahFilter').value = '';
+            document.getElementById('modemFilter').value = '';
+            document.getElementById('paketFilter').value = '';
+            filteredCustomers = [...customers];
+            renderCustomers();
+        }
+
+        // Modal management
+        let isEditMode = false;
+        let editingCustomerIP = null;
+
+        function openModal(title = 'Tambah Pelanggan') {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('customerModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('customerModal').classList.add('hidden');
+            document.getElementById('customerForm').reset();
+            isEditMode = false;
+            editingCustomerIP = null;
+        }
+
+        function addCustomer() {
+            isEditMode = false;
+            openModal('Tambah Pelanggan');
+        }
+
+        function editCustomer(ip) {
+            const customer = customers.find(c => c.ip === ip);
+            if (!customer) return;
+
+            isEditMode = true;
+            editingCustomerIP = ip;
+            
+            // Fill form with customer data
+            document.getElementById('customerName').value = customer.name;
+            document.getElementById('customerIP').value = customer.ip;
+            document.getElementById('customerWilayah').value = customer.wilayah;
+            document.getElementById('customerModem').value = customer.modem;
+            document.getElementById('customerPaket').value = customer.paket;
+            
+            openModal('Edit Pelanggan');
+        }
+
+        function deleteCustomer(ip) {
+            const customer = customers.find(c => c.ip === ip);
+            if (!customer) return;
+
+            if (confirm(`Apakah Anda yakin ingin menghapus pelanggan "${customer.name}"?`)) {
+                const index = customers.findIndex(c => c.ip === ip);
+                customers.splice(index, 1);
+                saveToLocalStorage(); // Save to localStorage
+                filterCustomers();
+                
+                // Show success message
+                showNotification('Pelanggan berhasil dihapus!', 'success');
+            }
+        }
+
+        function saveCustomer(event) {
+            event.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('customerName').value.trim(),
+                ip: document.getElementById('customerIP').value.trim(),
+                wilayah: document.getElementById('customerWilayah').value,
+                modem: document.getElementById('customerModem').value,
+                paket: document.getElementById('customerPaket').value
+            };
+
+            // Validation
+            if (!formData.name || !formData.ip || !formData.wilayah || !formData.modem || !formData.paket) {
+                showNotification('Semua field harus diisi!', 'error');
+                return;
+            }
+
+            // Check IP format
+            const ipPattern = /^10\.10\.(10|21|30)\.\d{1,3}$/;
+            if (!ipPattern.test(formData.ip)) {
+                showNotification('Format IP Address tidak valid! Gunakan format 10.10.x.x', 'error');
+                return;
+            }
+
+            // Check if IP already exists (except when editing)
+            const existingCustomer = customers.find(c => c.ip === formData.ip);
+            if (existingCustomer && (!isEditMode || formData.ip !== editingCustomerIP)) {
+                showNotification('IP Address sudah digunakan!', 'error');
+                return;
+            }
+
+            if (isEditMode) {
+                // Update existing customer
+                const index = customers.findIndex(c => c.ip === editingCustomerIP);
+                customers[index] = formData;
+                saveToLocalStorage(); // Save to localStorage
+                showNotification('Data pelanggan berhasil diperbarui!', 'success');
+            } else {
+                // Add new customer
+                customers.push(formData);
+                saveToLocalStorage(); // Save to localStorage
+                showNotification('Pelanggan baru berhasil ditambahkan!', 'success');
+            }
+
+            closeModal();
+            filterCustomers();
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white z-50 ${
+                type === 'success' ? 'bg-green-600' : 'bg-red-600'
+            }`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Event listeners
+        document.getElementById('searchInput').addEventListener('input', filterCustomers);
+        document.getElementById('wilayahFilter').addEventListener('change', filterCustomers);
+        document.getElementById('modemFilter').addEventListener('change', filterCustomers);
+        document.getElementById('paketFilter').addEventListener('change', filterCustomers);
+        document.getElementById('resetBtn').addEventListener('click', resetFilters);
+        
+        // Modal event listeners
+        document.getElementById('addCustomerBtn').addEventListener('click', addCustomer);
+        document.getElementById('closeModal').addEventListener('click', closeModal);
+        document.getElementById('cancelBtn').addEventListener('click', closeModal);
+        document.getElementById('customerForm').addEventListener('submit', saveCustomer);
+        
+        // Close modal when clicking outside
+        document.getElementById('customerModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Initial render
+        renderCustomers();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97ceeed065fcdfc6',t:'MTc1NzUwNzM4Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
