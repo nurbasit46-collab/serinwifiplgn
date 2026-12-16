@@ -1,530 +1,1367 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Data Pelanggan Serin Wifi</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        .card-hover:hover { transform: translateY(-2px); transition: all 0.3s ease; }
-        .search-focus:focus { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Serin NOC" />
+  <title>Serin Wifi NOC — Real-Time MikroTik Monitor</title>
+
+  <!-- Inline PWA Manifest (Data URI) -->
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Serin%20Wifi%20NOC%20Monitor%22%2C%22short_name%22%3A%22Serin%20NOC%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%234f46e5%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520192%2520192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2742%27%2520fill%3D%27%25234f46e5%27%2F%253E%253Cpath%2520d%3D%27M48%252082a68%252068%25200%25200196%25200M68%2520104a40%252040%25200%25200156%25200M96%2520132h.01%27%2520stroke%3D%27white%27%2520stroke-width%3D%2714%27%2520stroke-linecap%3D%27round%27%2520fill%3D%27none%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+            glowRed: '0 4px 20px -2px rgba(244, 63, 94, 0.15)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
-    <!-- Header -->
-    <div class="bg-white shadow-lg border-b border-gray-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- App Layout Wrapper -->
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- DESKTOP LEFT SIDEBAR (>= 768px) -->
+    <aside class="hidden md:flex md:w-72 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30">
+      <!-- Brand Header -->
+      <div class="p-6 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+            <i data-lucide="wifi" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-slate-900 text-lg leading-tight tracking-tight">Serin Wifi</h1>
+            <p class="text-xs font-medium text-slate-500">NOC Real-Time Monitor</p>
+          </div>
+        </div>
+
+        <!-- Live Connection Mode Badge -->
+        <div id="sidebar-mode-badge" class="mt-4 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+            </span>
+            <span class="text-xs font-semibold text-amber-800">Mode Preview</span>
+          </div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded-md">Demo</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+        <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-indigo-50 text-indigo-700">
+          <div class="flex items-center gap-3">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard Ringkasan</span>
+          </div>
+        </button>
+
+        <button onclick="switchTab('netwatch')" data-nav="netwatch" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+          <div class="flex items-center gap-3">
+            <i data-lucide="radio-tower" class="w-4 h-4"></i>
+            <span>Netwatch AP</span>
+          </div>
+          <span id="nav-badge-nw-down" class="hidden px-2 py-0.5 text-xs font-bold bg-rose-100 text-rose-700 rounded-full">0</span>
+        </button>
+
+        <button onclick="switchTab('pppoe')" data-nav="pppoe" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+          <div class="flex items-center gap-3">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span>Pelanggan PPPoE</span>
+          </div>
+          <span id="nav-badge-ppp-off" class="hidden px-2 py-0.5 text-xs font-bold bg-rose-100 text-rose-700 rounded-full">0</span>
+        </button>
+
+        <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+          <div class="flex items-center gap-3">
+            <i data-lucide="settings-2" class="w-4 h-4"></i>
+            <span>Pengaturan Firebase</span>
+          </div>
+        </button>
+      </nav>
+
+      <!-- Hybrid Role & Auth Card -->
+      <div class="p-4 border-t border-slate-100">
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div id="role-avatar" class="w-8 h-8 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs">
+                GU
+              </div>
+              <div>
+                <p id="role-name" class="text-xs font-bold text-slate-800">Guest Viewer</p>
+                <span id="role-badge" class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-600">Publik / Read-Only</span>
+              </div>
+            </div>
+          </div>
+          <button id="sidebar-auth-btn" onclick="openAuthModal()" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-50 text-indigo-600 border border-slate-200 hover:border-indigo-200 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 shadow-sm">
+            <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+            <span>Login Admin / Teknisi</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 md:pl-72 flex flex-col min-h-screen pb-24 md:pb-8">
+
+      <!-- TOP HEADER BAR -->
+      <header class="sticky top-0 z-20 glass-card border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <!-- Mobile Brand + Desktop Page Title -->
+          <div class="flex items-center gap-3">
+            <div class="md:hidden w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-sm">
+              <i data-lucide="wifi" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="page-title" class="text-base sm:text-lg font-bold text-slate-900">Dashboard Ringkasan</h2>
+                <span id="mobile-mode-pill" class="md:hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Preview</span>
+              </div>
+              <p class="text-xs text-slate-500 hidden sm:block">Pemantauan Status Jaringan MikroTik & Infrastruktur AP Serin Wifi</p>
+            </div>
+          </div>
+
+          <!-- Action Controls -->
+          <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Simulate MikroTik Event Button (Only visible in Preview Mode) -->
+            <button id="btn-simulate" onclick="simulateMikrotikEvent()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-200 transition-all">
+              <i data-lucide="zap" class="w-4 h-4 text-amber-300"></i>
+              <span>Simulasi Event MikroTik</span>
+            </button>
+
+            <!-- Mobile Auth Trigger -->
+            <button onclick="openAuthModal()" class="md:hidden p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50" title="Login / Akun">
+              <i data-lucide="user-check" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTENT VIEWS CONTAINER -->
+      <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: DASHBOARD RINGKASAN                               -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="space-y-6">
+
+          <!-- 6 KPI Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+            <!-- KPI 1: Total PPPoE -->
+            <div class="glass-card rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total PPPoE</span>
+                <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-ppp-total" class="mt-2.5 text-2xl font-extrabold text-slate-900">0</p>
+              <p class="mt-1 text-[11px] text-slate-400">Terdaftar</p>
+            </div>
+
+            <!-- KPI 2: PPPoE Online -->
+            <div class="glass-card rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">PPPoE Online</span>
+                <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="user-check" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-ppp-online" class="mt-2.5 text-2xl font-extrabold text-emerald-600">0</p>
+              <p class="mt-1 text-[11px] text-emerald-600/80 font-medium">Terhubung</p>
+            </div>
+
+            <!-- KPI 3: PPPoE Offline -->
+            <div class="glass-card rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">PPPoE Offline</span>
+                <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="user-x" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-ppp-offline" class="mt-2.5 text-2xl font-extrabold text-rose-600">0</p>
+              <button onclick="switchTab('pppoe')" class="mt-1 text-[11px] text-indigo-600 hover:underline font-semibold">Cek Detail &rarr;</button>
+            </div>
+
+            <!-- KPI 4: Total Netwatch -->
+            <div class="glass-card rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Netwatch</span>
+                <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="radio-tower" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-nw-total" class="mt-2.5 text-2xl font-extrabold text-slate-900">0</p>
+              <p class="mt-1 text-[11px] text-slate-400">Titik AP</p>
+            </div>
+
+            <!-- KPI 5: Netwatch UP -->
+            <div class="glass-card rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Netwatch UP</span>
+                <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-nw-up" class="mt-2.5 text-2xl font-extrabold text-emerald-600">0</p>
+              <p id="kpi-uptime-label" class="mt-1 text-[11px] text-emerald-600/80 font-medium">Uptime 100%</p>
+            </div>
+
+            <!-- KPI 6: Netwatch DOWN -->
+            <div class="glass-card rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Netwatch DOWN</span>
+                <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-nw-down" class="mt-2.5 text-2xl font-extrabold text-rose-600">0</p>
+              <p id="kpi-last-sync" class="mt-1 text-[10px] text-slate-400 truncate" title="Sinkronisasi Terakhir">-</p>
+            </div>
+          </div>
+
+          <!-- Highlighted Red Alert Section: Netwatch Sedang DOWN -->
+          <div class="rounded-2xl bg-rose-50/70 border border-rose-200/90 p-5 sm:p-6 shadow-glowRed">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-sm">
+                  <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-rose-950">Netwatch Sedang DOWN</h3>
+                  <p class="text-xs text-rose-700">Perangkat AP / Estafet yang tidak merespons ping MikroTik</p>
+                </div>
+              </div>
+              <span id="dash-nw-down-count" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white">0 Perangkat</span>
+            </div>
+
+            <div id="dash-nw-down-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Highlighted Table/List: Pelanggan PPPoE Terputus (Offline) -->
+          <div class="glass-card rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/60 flex items-center justify-center">
+                  <i data-lucide="wifi-off" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Pelanggan PPPoE Terputus (Offline)</h3>
+                  <p class="text-xs text-slate-500">Daftar sesi pelanggan yang sedang tidak terhubung ke server PPPoE</p>
+                </div>
+              </div>
+              <span id="dash-ppp-off-count" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">0 Offline</span>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5">Username</th>
+                    <th class="py-3.5 px-4">IP Terakhir</th>
+                    <th class="py-3.5 px-4">MAC Address</th>
+                    <th class="py-3.5 px-4">Paket / Profile</th>
+                    <th class="py-3.5 px-4">Alasan Terputus</th>
+                    <th class="py-3.5 px-5 text-right">Waktu Update</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-ppp-off-tbody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated dynamically via JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Cards -->
+            <div id="dash-ppp-off-mobile" class="md:hidden divide-y divide-slate-100">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: NETWATCH AP (80 TITIK)                            -->
+        <!-- ========================================================= -->
+        <section id="view-netwatch" class="hidden space-y-5">
+          <!-- Filter & Search Bar -->
+          <div class="glass-card rounded-2xl p-4 border border-slate-200/80 shadow-soft flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="nw-search" type="text" oninput="renderNetwatchView()" placeholder="Cari nama AP (misal: ap_cak igin) atau IP Address..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all" />
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+              <button onclick="setNwFilter('all')" data-nw-filter="all" class="nw-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition-all">Semua</button>
+              <button onclick="setNwFilter('down')" data-nw-filter="down" class="nw-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">DOWN</button>
+              <button onclick="setNwFilter('up')" data-nw-filter="up" class="nw-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">UP</button>
+            </div>
+          </div>
+
+          <!-- Grid of AP Cards -->
+          <div id="nw-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 3: PELANGGAN PPPOE                                   -->
+        <!-- ========================================================= -->
+        <section id="view-pppoe" class="hidden space-y-5">
+          <!-- Filter, Port Selector & Search Bar -->
+          <div class="glass-card rounded-2xl p-4 border border-slate-200/80 shadow-soft flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="ppp-search" type="text" oninput="renderPppoeView()" placeholder="Cari username, IP modem, MAC address, atau paket profile..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 justify-between sm:justify-end">
+              <!-- Modem Port Selector -->
+              <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+                <i data-lucide="globe" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                <label for="modem-port-select" class="text-xs font-semibold text-slate-600 whitespace-nowrap">Port Modem:</label>
+                <select id="modem-port-select" onchange="setModemPort(this.value)" class="bg-transparent text-xs font-bold text-indigo-700 focus:outline-none cursor-pointer">
+                  <option value="80">80 (http://IP)</option>
+                  <option value="8080">8080 (http://IP:8080)</option>
+                  <option value="443">443 (https://IP)</option>
+                </select>
+              </div>
+
+              <!-- Status Filter -->
+              <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <button onclick="setPppFilter('all')" data-ppp-filter="all" class="ppp-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition-all">Semua</button>
+                <button onclick="setPppFilter('online')" data-ppp-filter="online" class="ppp-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">Online</button>
+                <button onclick="setPppFilter('offline')" data-ppp-filter="offline" class="ppp-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">Offline</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PPPoE Table / Mobile List Card -->
+          <div class="glass-card rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden">
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5">Username</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-4">IP Address</th>
+                    <th class="py-3.5 px-4">MAC Address</th>
+                    <th class="py-3.5 px-4">Profile</th>
+                    <th class="py-3.5 px-4">Disconnect Reason</th>
+                    <th class="py-3.5 px-5 text-right">Updated At</th>
+                  </tr>
+                </thead>
+                <tbody id="ppp-tbody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated dynamically via JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Cards -->
+            <div id="ppp-mobile-list" class="md:hidden divide-y divide-slate-100">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 4: PENGATURAN & INTEGRASI FIREBASE                   -->
+        <!-- ========================================================= -->
+        <section id="view-settings" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Connection Status Card -->
+            <div class="glass-card rounded-2xl p-6 border border-slate-200/80 shadow-soft space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="database" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900">Status Koneksi Firebase</h3>
+                  <p class="text-xs text-slate-500">Realtime Database SDK v10</p>
+                </div>
+              </div>
+
+              <div id="settings-status-box" class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1.5">
+                <p class="font-bold text-amber-900">Mode Preview Aktif (IS_PREVIEW = true)</p>
+                <p class="text-amber-700 leading-relaxed">Aplikasi sedang menampilkan data simulasi lokal agar Anda bisa menguji tampilan dashboard tanpa koneksi Firebase.</p>
+              </div>
+
+              <div class="pt-2 space-y-2.5">
+                <button onclick="autoSetupDatabase()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-all flex items-center justify-center gap-2 shadow-sm">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  <span>Inisialisasi Struktur Awal Database</span>
+                </button>
+                <p class="text-[11px] text-slate-400 text-center">Membuat node awal <code class="text-slate-600">summary</code>, <code class="text-slate-600">netwatch</code>, <code class="text-slate-600">pppoe</code>, dan <code class="text-slate-600">users</code> jika database masih kosong.</p>
+              </div>
+            </div>
+
+            <!-- Setup Instructions Card -->
+            <div class="lg:col-span-2 glass-card rounded-2xl p-6 border border-slate-200/80 shadow-soft space-y-4">
+              <h3 class="font-bold text-slate-900 text-base">Panduan Menghubungkan ke Firebase Anda</h3>
+              <ol class="space-y-3 text-sm text-slate-600 list-decimal list-inside">
+                <li>Buka file <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs">serin-wifi-noc.html</code> ini menggunakan editor teks (Notepad++ / VS Code).</li>
+                <li>Cari bagian <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs">const IS_PREVIEW = true;</code> di bagian atas script dan ubah menjadi <code class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono text-xs font-bold">false</code>.</li>
+                <li>Tempelkan kredensial proyek dari <strong>Firebase Console &rarr; Project Settings</strong> ke dalam objek <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs">firebaseConfig</code>.</li>
+                <li>Upload file HTML ini ke hosting gratis seperti <strong>Vercel</strong>, <strong>Netlify</strong>, atau <strong>Cloudflare Pages</strong> agar bisa dibuka dan di-install sebagai aplikasi HP (PWA).</li>
+              </ol>
+
+              <div class="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-xs font-mono leading-relaxed">
+<pre>// Contoh konfigurasi di bagian atas &lt;script type="module"&gt;
+const IS_PREVIEW = false;
+
+const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "serin-wifi.firebaseapp.com",
+  databaseURL: "https://serin-wifi-default-rtdb.firebaseio.com",
+  projectId: "serin-wifi",
+  storageBucket: "serin-wifi.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef"
+};</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MOBILE FLOATING BOTTOM NAVIGATION (< 768px) -->
+  <nav class="md:hidden fixed bottom-3 inset-x-3 z-30 glass-card border border-slate-200/90 rounded-2xl shadow-lg px-2 py-1.5 flex items-center justify-around">
+    <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50/80 transition-all">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold mt-1">Ringkasan</span>
+    </button>
+    <button onclick="switchTab('netwatch')" data-nav="netwatch" class="nav-btn relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 transition-all">
+      <i data-lucide="radio-tower" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold mt-1">Netwatch</span>
+      <span id="mob-badge-nw" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-rose-500"></span>
+    </button>
+    <button onclick="switchTab('pppoe')" data-nav="pppoe" class="nav-btn relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 transition-all">
+      <i data-lucide="users" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold mt-1">PPPoE</span>
+      <span id="mob-badge-ppp" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-rose-500"></span>
+    </button>
+    <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 transition-all">
+      <i data-lucide="settings-2" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold mt-1">Pengaturan</span>
+    </button>
+  </nav>
+
+  <!-- HYBRID LOGIN MODAL (ADMIN & TEKNISI) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900">Login Akses NOC</h3>
+            <p class="text-xs text-slate-500">Pilih peran Admin atau Teknisi Lapangan</p>
+          </div>
+        </div>
+        <button onclick="closeAuthModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Role Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+        <button id="tab-role-admin" onclick="setLoginMode('admin')" class="py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all">Admin NOC</button>
+        <button id="tab-role-teknisi" onclick="setLoginMode('teknisi')" class="py-2 rounded-lg text-xs font-semibold text-slate-600 transition-all">Teknisi Lapangan</button>
+      </div>
+
+      <!-- Form -->
+      <form id="login-form" onsubmit="handleHybridLogin(event)" class="space-y-4">
+        <div id="field-admin-email">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email Admin (Firebase Auth)</label>
+          <input id="login-email" type="email" placeholder="admin@serinwifi.id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+        </div>
+
+        <div id="field-teknisi-user" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Username Teknisi</label>
+          <input id="login-username" type="text" placeholder="teknisi1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password / PIN Akses</label>
+          <input id="login-pass" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-[11px] text-slate-500">
+          <strong>Info Mode Preview:</strong> Anda dapat memasukkan email/username apa saja dengan password bebas untuk menguji tampilan badge peran.
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAuthModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">Masuk Sekarang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & FIREBASE REALTIME DATABASE INTEGRATION            -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set, get, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    // =====================================================================
+    // 1. KONFIGURASI UTAMA (UBAH IS_PREVIEW KE false SAAT LIVE)
+    // =====================================================================
+    const IS_PREVIEW = true;
+
+    const firebaseConfig = {
+      apiKey: "API_KEY_ANDA",
+      authDomain: "PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://serin-wifi-default-rtdb.firebaseio.com",
+      projectId: "PROJECT_ID",
+      storageBucket: "PROJECT_ID.appspot.com",
+      messagingSenderId: "SENDER_ID",
+      appId: "APP_ID"
+    };
+
+    // =====================================================================
+    // 2. STATE APLIKASI & DATA DUMMY PREVIEW
+    // =====================================================================
+    let db = null;
+    let auth = null;
+    let currentTab = 'dashboard';
+    let nwFilter = 'all';
+    let pppFilter = 'all';
+    let modemPort = '80';
+    let loginMode = 'admin';
+    let currentUser = null; // { name, role: 'Admin' | 'Teknisi' }
+
+    // =====================================================================
+    // HELPER URL MODEM & COPY IP
+    // =====================================================================
+    function buildModemUrl(ip) {
+      if (!ip || ip === '-') return '#';
+      if (modemPort === '443') return `https://${ip}`;
+      if (modemPort === '8080') return `http://${ip}:8080`;
+      return `http://${ip}`;
+    }
+
+    function renderIpLinkHtml(ip, extraClass = '') {
+      if (!ip || ip === '-') {
+        return `<span class="font-mono text-xs text-slate-400">-</span>`;
+      }
+      const safeIp = escapeHtml(ip);
+      const url = escapeHtml(buildModemUrl(ip));
+      return `
+        <div class="inline-flex items-center gap-1.5 ${extraClass}">
+          <a href="${url}" target="_blank" rel="noopener noreferrer" title="Buka Web Modem (${url})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-800 border border-indigo-200/70 font-mono text-xs font-semibold transition-colors">
+            <span>${safeIp}</span>
+            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+          </a>
+          <button type="button" onclick="copyIpToClipboard('${safeIp}')" title="Salin IP Address" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    window.setModemPort = function (port) {
+      modemPort = port;
+      renderAll();
+      showToast(`Port akses modem diubah ke ${port === '443' ? 'HTTPS (443)' : 'HTTP (' + port + ')'}`, 'info');
+    };
+
+    window.copyIpToClipboard = function (ip) {
+      const tempInput = document.createElement('input');
+      tempInput.value = ip;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`IP ${ip} berhasil disalin ke clipboard`, 'success');
+      } catch (e) {
+        showToast('Gagal menyalin IP', 'error');
+      }
+      document.body.removeChild(tempInput);
+    };
+
+    let appState = {
+      summary: {
+        total_pppoe: 12,
+        active_pppoe: 9,
+        offline_pppoe: 3,
+        total_netwatch: 12,
+        up_netwatch: 10,
+        down_netwatch: 2,
+        last_sync: "16/dec/2026 17:20:00"
+      },
+      netwatch: {
+        "10_10_40_2": { ip: "10.10.40.2", name: "ap_cak igin", status: "up", updated_at: "16/dec/2026 17:15:10" },
+        "10_10_10_3": { ip: "10.10.10.3", name: "ap_eka", status: "up", updated_at: "16/dec/2026 17:14:42" },
+        "10_10_10_4": { ip: "10.10.10.4", name: "ap_masjid_agung", status: "down", updated_at: "16/dec/2026 17:02:18" },
+        "10_10_10_5": { ip: "10.10.10.5", name: "ap_pasar_induk", status: "up", updated_at: "16/dec/2026 16:50:00" },
+        "10_10_20_1": { ip: "10.10.20.1", name: "estafet_bukit_utara", status: "down", updated_at: "16/dec/2026 16:41:05" },
+        "10_10_20_2": { ip: "10.10.20.2", name: "ap_perum_asri_1", status: "up", updated_at: "16/dec/2026 16:30:11" },
+        "10_10_20_3": { ip: "10.10.20.3", name: "ap_perum_asri_2", status: "up", updated_at: "16/dec/2026 16:28:40" },
+        "10_10_30_1": { ip: "10.10.30.1", name: "ap_desa_sukamaju", status: "up", updated_at: "16/dec/2026 16:15:22" },
+        "10_10_30_2": { ip: "10.10.30.2", name: "ap_pertigaan_sawah", status: "up", updated_at: "16/dec/2026 16:10:09" },
+        "10_10_40_1": { ip: "10.10.40.1", name: "estafet_timur_raya", status: "up", updated_at: "16/dec/2026 15:55:30" },
+        "10_10_40_3": { ip: "10.10.40.3", name: "ap_balai_desa", status: "up", updated_at: "16/dec/2026 15:40:12" },
+        "10_10_50_1": { ip: "10.10.50.1", name: "olt_pusat_serin", status: "up", updated_at: "16/dec/2026 15:30:00" }
+      },
+      pppoe: {
+        "ap_eka": { username: "ap_eka", status: "online", ip: "10.20.30.11", mac: "E4:8D:8C:21:44:10", profile: "PAKET-20MB", reason: "-", updated_at: "16/dec/2026 17:12:00" },
+        "budi_santoso": { username: "budi_santoso", status: "offline", ip: "10.20.30.12", mac: "C8:3A:35:19:82:01", profile: "PAKET-10MB", reason: "peer is not responding", updated_at: "16/dec/2026 17:05:44" },
+        "siti_aminah": { username: "siti_aminah", status: "online", ip: "10.20.30.13", mac: "48:5D:60:88:11:22", profile: "PAKET-10MB", reason: "-", updated_at: "16/dec/2026 16:45:10" },
+        "toko_berkah": { username: "toko_berkah", status: "offline", ip: "10.20.30.14", mac: "00:1E:58:9A:BC:01", profile: "PAKET-15MB", reason: "hung-up", updated_at: "16/dec/2026 16:33:19" },
+        "hendra_wijaya": { username: "hendra_wijaya", status: "online", ip: "10.20.30.15", mac: "B0:BE:76:44:21:99", profile: "PAKET-10MB", reason: "-", updated_at: "16/dec/2026 16:20:05" },
+        "warung_kopi_24": { username: "warung_kopi_24", status: "online", ip: "10.20.30.16", mac: "D4:6E:0E:77:55:12", profile: "PAKET-20MB", reason: "-", updated_at: "16/dec/2026 16:12:30" },
+        "ibu_ratna": { username: "ibu_ratna", status: "offline", ip: "10.20.30.17", mac: "F4:F2:6D:31:09:88", profile: "PAKET-10MB", reason: "peer is not responding", updated_at: "16/dec/2026 15:58:02" },
+        "ahmad_fauzi": { username: "ahmad_fauzi", status: "online", ip: "10.20.30.18", mac: "50:C7:BF:12:34:56", profile: "PAKET-15MB", reason: "-", updated_at: "16/dec/2026 15:40:11" },
+        "klinik_sehat": { username: "klinik_sehat", status: "online", ip: "10.20.30.19", mac: "98:DA:C4:65:43:21", profile: "PAKET-30MB", reason: "-", updated_at: "16/dec/2026 15:15:00" },
+        "dewi_lestari": { username: "dewi_lestari", status: "online", ip: "10.20.30.20", mac: "1C:3B:F3:90:12:34", profile: "PAKET-10MB", reason: "-", updated_at: "16/dec/2026 14:55:47" },
+        "pak_rt_04": { username: "pak_rt_04", status: "online", ip: "10.20.30.21", mac: "74:DA:38:55:66:77", profile: "PAKET-10MB", reason: "-", updated_at: "16/dec/2026 14:30:22" },
+        "studio_foto_indah": { username: "studio_foto_indah", status: "online", ip: "10.20.30.22", mac: "AC:84:C6:11:99:00", profile: "PAKET-20MB", reason: "-", updated_at: "16/dec/2026 14:10:05" }
+      }
+    };
+
+    // =====================================================================
+    // 3. INISIALISASI FIREBASE ATAU MODE PREVIEW
+    // =====================================================================
+    function initSystem() {
+      if (!IS_PREVIEW) {
+        try {
+          const app = initializeApp(firebaseConfig);
+          db = getDatabase(app);
+          auth = getAuth(app);
+
+          // Update UI badges to Live Firebase
+          updateModeBadges(true);
+          document.getElementById('btn-simulate').classList.add('hidden');
+
+          // Real-time Listeners (onValue)
+          onValue(ref(db, 'summary'), (snapshot) => {
+            if (snapshot.exists()) {
+              appState.summary = snapshot.val();
+              renderAll();
+            }
+          });
+
+          onValue(ref(db, 'netwatch'), (snapshot) => {
+            appState.netwatch = snapshot.exists() ? snapshot.val() : {};
+            recalculateSummaryFromLocal();
+            renderAll();
+          });
+
+          onValue(ref(db, 'pppoe'), (snapshot) => {
+            appState.pppoe = snapshot.exists() ? snapshot.val() : {};
+            recalculateSummaryFromLocal();
+            renderAll();
+          });
+
+          showToast('Terhubung ke Firebase Realtime Database', 'success');
+        } catch (err) {
+          console.error('Firebase Init Error:', err);
+          showToast('Gagal memuat Firebase: ' + err.message, 'error');
+        }
+      } else {
+        updateModeBadges(false);
+        renderAll();
+      }
+    }
+
+    function updateModeBadges(isLive) {
+      const sbBadge = document.getElementById('sidebar-mode-badge');
+      const mobPill = document.getElementById('mobile-mode-pill');
+      const setBox = document.getElementById('settings-status-box');
+
+      if (isLive) {
+        sbBadge.className = "mt-4 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-between";
+        sbBadge.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <span class="text-xs font-semibold text-emerald-800">Live Firebase</span>
+          </div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-md">Online</span>
+        `;
+        mobPill.className = "md:hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+        mobPill.textContent = "Live";
+
+        setBox.className = "p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs space-y-1.5";
+        setBox.innerHTML = `
+          <p class="font-bold text-emerald-900">Terhubung ke Firebase Live</p>
+          <p class="text-emerald-700 leading-relaxed">Listener real-time aktif membaca data langsung dari <code class="font-mono">${firebaseConfig.databaseURL}</code>.</p>
+        `;
+      }
+    }
+
+    // Seed initial database nodes if empty
+    window.autoSetupDatabase = async function () {
+      if (IS_PREVIEW) {
+        showToast('Ubah IS_PREVIEW = false terlebih dahulu untuk menulis ke Firebase asli.', 'info');
+        return;
+      }
+      if (!db) return;
+
+      try {
+        const snapshot = await get(child(ref(db), 'summary'));
+        if (snapshot.exists()) {
+          showToast('Database sudah memiliki data, inisialisasi dilewati.', 'info');
+          return;
+        }
+        await set(ref(db, 'summary'), appState.summary);
+        await set(ref(db, 'netwatch'), appState.netwatch);
+        await set(ref(db, 'pppoe'), appState.pppoe);
+        await set(ref(db, 'users/teknisi1'), { username: 'teknisi1', pin: '1234', role: 'Teknisi' });
+        showToast('Struktur awal database Firebase berhasil dibuat!', 'success');
+      } catch (err) {
+        showToast('Gagal setup database: ' + err.message, 'error');
+      }
+    };
+
+    // =====================================================================
+    // 4. SIMULASI EVENT MIKROTIK (MODE PREVIEW)
+    // =====================================================================
+    function getFormattedNow() {
+      const now = new Date();
+      const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+      const d = String(now.getDate()).padStart(2, '0');
+      const m = months[now.getMonth()];
+      const y = now.getFullYear();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      return `${d}/${m}/${y} ${hh}:${mm}:${ss}`;
+    }
+
+    function recalculateSummaryFromLocal() {
+      const nwList = Object.values(appState.netwatch || {});
+      const pppList = Object.values(appState.pppoe || {});
+
+      const upNw = nwList.filter(x => x.status === 'up').length;
+      const downNw = nwList.filter(x => x.status === 'down').length;
+      const onPpp = pppList.filter(x => x.status === 'online').length;
+      const offPpp = pppList.filter(x => x.status === 'offline').length;
+
+      appState.summary = {
+        total_netwatch: nwList.length,
+        up_netwatch: upNw,
+        down_netwatch: downNw,
+        total_pppoe: pppList.length,
+        active_pppoe: onPpp,
+        offline_pppoe: offPpp,
+        last_sync: getFormattedNow()
+      };
+    }
+
+    window.simulateMikrotikEvent = function () {
+      const isNetwatchEvent = Math.random() > 0.45;
+      const nowStr = getFormattedNow();
+
+      if (isNetwatchEvent) {
+        const keys = Object.keys(appState.netwatch);
+        const randomKey = keys[Math.floor(Math.random() * keys.length)];
+        const item = appState.netwatch[randomKey];
+        const newStatus = item.status === 'up' ? 'down' : 'up';
+
+        item.status = newStatus;
+        item.updated_at = nowStr;
+
+        recalculateSummaryFromLocal();
+        renderAll();
+
+        if (newStatus === 'down') {
+          showToast(`ALERT NETWATCH: ${item.name} (${item.ip}) terdeteksi DOWN!`, 'error');
+        } else {
+          showToast(`RECOVERY NETWATCH: ${item.name} (${item.ip}) kembali UP.`, 'success');
+        }
+      } else {
+        const keys = Object.keys(appState.pppoe);
+        const randomKey = keys[Math.floor(Math.random() * keys.length)];
+        const user = appState.pppoe[randomKey];
+        const newStatus = user.status === 'online' ? 'offline' : 'online';
+
+        user.status = newStatus;
+        user.reason = newStatus === 'offline' ? 'peer is not responding' : '-';
+        user.updated_at = nowStr;
+
+        recalculateSummaryFromLocal();
+        renderAll();
+
+        if (newStatus === 'offline') {
+          showToast(`PPPoE LOGOUT: Pelanggan "${user.username}" terputus.`, 'error');
+        } else {
+          showToast(`PPPoE LOGIN: Pelanggan "${user.username}" kembali online.`, 'success');
+        }
+      }
+    };
+
+    // =====================================================================
+    // 5. RENDERING ENGINE (SEMUA VIEW)
+    // =====================================================================
+    function renderAll() {
+      renderDashboardView();
+      renderNetwatchView();
+      renderPppoeView();
+      updateSidebarBadges();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function updateSidebarBadges() {
+      const downNw = appState.summary.down_netwatch || 0;
+      const offPpp = appState.summary.offline_pppoe || 0;
+
+      const nwBadge = document.getElementById('nav-badge-nw-down');
+      const pppBadge = document.getElementById('nav-badge-ppp-off');
+      const mobNw = document.getElementById('mob-badge-nw');
+      const mobPpp = document.getElementById('mob-badge-ppp');
+
+      if (downNw > 0) {
+        nwBadge.textContent = downNw;
+        nwBadge.classList.remove('hidden');
+        mobNw.classList.remove('hidden');
+      } else {
+        nwBadge.classList.add('hidden');
+        mobNw.classList.add('hidden');
+      }
+
+      if (offPpp > 0) {
+        pppBadge.textContent = offPpp;
+        pppBadge.classList.remove('hidden');
+        mobPpp.classList.remove('hidden');
+      } else {
+        pppBadge.classList.add('hidden');
+        mobPpp.classList.add('hidden');
+      }
+    }
+
+    function renderDashboardView() {
+      const s = appState.summary;
+      document.getElementById('kpi-ppp-total').textContent = s.total_pppoe ?? 0;
+      document.getElementById('kpi-ppp-online').textContent = s.active_pppoe ?? 0;
+      document.getElementById('kpi-ppp-offline').textContent = s.offline_pppoe ?? 0;
+
+      document.getElementById('kpi-nw-total').textContent = s.total_netwatch ?? 0;
+      document.getElementById('kpi-nw-up').textContent = s.up_netwatch ?? 0;
+      document.getElementById('kpi-nw-down').textContent = s.down_netwatch ?? 0;
+
+      const totAll = (s.total_netwatch || 0) + (s.total_pppoe || 0);
+      const upAll = (s.up_netwatch || 0) + (s.active_pppoe || 0);
+      const pct = totAll > 0 ? Math.round((upAll / totAll) * 100) : 100;
+      document.getElementById('kpi-uptime-label').textContent = `Uptime ${pct}%`;
+      document.getElementById('kpi-last-sync').textContent = `Sync: ${s.last_sync || '-'}`;
+
+      // Render Netwatch DOWN Cards
+      const nwList = Object.values(appState.netwatch || {}).filter(x => x.status === 'down');
+      document.getElementById('dash-nw-down-count').textContent = `${nwList.length} Perangkat`;
+      const nwDownGrid = document.getElementById('dash-nw-down-grid');
+
+      if (nwList.length === 0) {
+        nwDownGrid.innerHTML = `
+          <div class="col-span-full bg-white/90 rounded-xl p-5 border border-emerald-200 flex items-center gap-3 text-emerald-800">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+            <span class="text-sm font-semibold">Semua titik Netwatch dalam kondisi UP (Normal).</span>
+          </div>
+        `;
+      } else {
+        nwDownGrid.innerHTML = nwList.map(ap => `
+          <div class="bg-white rounded-xl p-4 border border-rose-200 shadow-sm flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="relative flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
+                  </span>
+                  <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(ap.name || 'Tanpa Nama')}</h4>
+                </div>
+                <div class="mt-1.5 flex items-center gap-1.5">
+                  <a href="http://${escapeHtml(ap.ip)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-xs font-mono font-semibold transition-colors">
+                    http://${escapeHtml(ap.ip)}
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                  <button type="button" onclick="copyIpToClipboard('${escapeHtml(ap.ip)}')" title="Salin IP" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-100 text-rose-700 uppercase">DOWN</span>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span>Terdeteksi sejak:</span>
+              <span class="font-medium text-slate-700">${escapeHtml(ap.updated_at || '-')}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Render PPPoE Offline Table & Mobile Cards
+      const pppOffList = Object.values(appState.pppoe || {}).filter(x => x.status === 'offline');
+      document.getElementById('dash-ppp-off-count').textContent = `${pppOffList.length} Offline`;
+
+      const tbody = document.getElementById('dash-ppp-off-tbody');
+      const mobList = document.getElementById('dash-ppp-off-mobile');
+
+      if (pppOffList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-sm text-emerald-700 font-medium">Semua pelanggan PPPoE saat ini sedang Online.</td></tr>`;
+        mobList.innerHTML = `<div class="p-6 text-center text-sm text-emerald-700 font-medium">Semua pelanggan PPPoE saat ini sedang Online.</div>`;
+      } else {
+        tbody.innerHTML = pppOffList.map(u => `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-5 font-bold text-slate-900">${escapeHtml(u.username)}</td>
+            <td class="py-3.5 px-4">${renderIpLinkHtml(u.ip)}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-500">${escapeHtml(u.mac || '-')}</td>
+            <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(u.profile || '-')}</span></td>
+            <td class="py-3.5 px-4 text-xs font-medium text-rose-600">${escapeHtml(u.reason || '-')}</td>
+            <td class="py-3.5 px-5 text-right text-xs text-slate-500">${escapeHtml(u.updated_at || '-')}</td>
+          </tr>
+        `).join('');
+
+        mobList.innerHTML = pppOffList.map(u => `
+          <div class="p-4 space-y-2.5">
             <div class="flex items-center justify-between">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900">📡 Data Pelanggan Serin Wifi</h1>
-                    <p class="text-gray-600 mt-1">Lokasi Desa Kalianyar Kecamatan Tamanan Bondowoso</p>
-                    <p class="text-blue-600 mt-1 font-medium">📞 HP Admin : 085259061767</p>
-                </div>
-                <div class="bg-blue-100 px-4 py-2 rounded-lg">
-                    <span class="text-blue-800 font-semibold" id="totalCustomers">97 Pelanggan</span>
-                </div>
+              <span class="font-bold text-sm text-slate-900">${escapeHtml(u.username)}</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 uppercase">Offline</span>
             </div>
-        </div>
-    </div>
-
-    <!-- Controls -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
-            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-                <!-- Search -->
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">🔍 Cari Pelanggan</label>
-                    <input type="text" id="searchInput" placeholder="Masukkan nama pelanggan..." 
-                           class="w-full px-4 py-3 border border-gray-300 rounded-lg search-focus focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
-                </div>
-                
-                <!-- Filter Wilayah -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">🌍 Filter Wilayah</label>
-                    <select id="wilayahFilter" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <option value="">Semua Wilayah</option>
-                        <option value="1">Wilayah 1</option>
-                        <option value="2">Wilayah 2</option>
-                        <option value="3">Wilayah 3</option>
-                    </select>
-                </div>
-                
-                <!-- Filter Modem -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">📶 Filter Modem</label>
-                    <select id="modemFilter" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <option value="">Semua Modem</option>
-                        <option value="TP-Link">TP-Link</option>
-                        <option value="D-link">D-link</option>
-                        <option value="Tenda">Tenda</option>
-                        <option value="Mercusys">Mercusys</option>
-                        <option value="ZTE">ZTE</option>
-                        <option value="Huawei">Huawei</option>
-                        <option value="Fiberhome">Fiberhome</option>
-                        <option value="zyrex">Zyrex</option>
-                    </select>
-                </div>
-                
-                <!-- Filter Paket -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">💰 Filter Paket</label>
-                    <select id="paketFilter" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <option value="">Semua Paket</option>
-                        <option value="regular">Regular</option>
-                        <option value="50k">Premium 50k</option>
-                    </select>
-                </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <div class="flex items-center gap-1.5">
+                <span>IP:</span>
+                ${renderIpLinkHtml(u.ip)}
+              </div>
+              <span>Paket: <strong class="text-slate-700">${escapeHtml(u.profile || '-')}</strong></span>
             </div>
-            
-            <!-- Action Buttons -->
-            <div class="mt-4 flex justify-between">
-                <button id="addCustomerBtn" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
-                    ➕ Tambah Pelanggan
-                </button>
-                <button id="resetBtn" class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
-                    🔄 Reset Filter
-                </button>
+            <div class="flex items-center justify-between text-[11px] pt-1">
+              <span class="text-rose-600 font-medium">${escapeHtml(u.reason || '-')}</span>
+              <span class="text-slate-400">${escapeHtml(u.updated_at || '-')}</span>
             </div>
-        </div>
+          </div>
+        `).join('');
+      }
+    }
 
-        <!-- Customer Grid -->
-        <div id="customerGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            <!-- Customer cards will be generated here -->
-        </div>
+    window.setNwFilter = function (filter) {
+      nwFilter = filter;
+      document.querySelectorAll('.nw-filter-btn').forEach(btn => {
+        if (btn.dataset.nwFilter === filter) {
+          btn.className = "nw-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition-all";
+        } else {
+          btn.className = "nw-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all";
+        }
+      });
+      renderNetwatchView();
+      if (window.lucide) window.lucide.createIcons();
+    };
 
-        <!-- No Results Message -->
-        <div id="noResults" class="hidden text-center py-12">
-            <div class="text-gray-400 text-6xl mb-4">🔍</div>
-            <h3 class="text-xl font-semibold text-gray-600 mb-2">Tidak ada data ditemukan</h3>
-            <p class="text-gray-500">Coba ubah kata kunci pencarian atau filter Anda</p>
-        </div>
-    </div>
+    window.renderNetwatchView = function () {
+      const q = (document.getElementById('nw-search')?.value || '').toLowerCase().trim();
+      let list = Object.values(appState.netwatch || {});
 
-    <!-- Modal for Add/Edit Customer -->
-    <div id="customerModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md mx-4">
-            <div class="flex items-center justify-between mb-6">
-                <h2 id="modalTitle" class="text-xl font-bold text-gray-900">Tambah Pelanggan</h2>
-                <button id="closeModal" class="text-gray-400 hover:text-gray-600 text-2xl">×</button>
+      // Sort DOWN first, then by name
+      list.sort((a, b) => {
+        if (a.status === b.status) return (a.name || '').localeCompare(b.name || '');
+        return a.status === 'down' ? -1 : 1;
+      });
+
+      if (nwFilter !== 'all') {
+        list = list.filter(x => x.status === nwFilter);
+      }
+      if (q) {
+        list = list.filter(x => (x.name || '').toLowerCase().includes(q) || (x.ip || '').toLowerCase().includes(q));
+      }
+
+      const grid = document.getElementById('nw-grid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200/80">Tidak ada perangkat Netwatch yang cocok dengan filter pencarian.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(ap => {
+        const isDown = ap.status === 'down';
+        return `
+          <div class="glass-card rounded-2xl p-4 border ${isDown ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200/80'} shadow-soft flex flex-col justify-between gap-3 transition-all hover:shadow-md">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="relative flex h-2.5 w-2.5 shrink-0">
+                    ${isDown ? '<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>' : ''}
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 ${isDown ? 'bg-rose-600' : 'bg-emerald-500'}"></span>
+                  </span>
+                  <h4 class="font-bold text-slate-900 text-sm truncate" title="${escapeHtml(ap.name)}">${escapeHtml(ap.name || 'Tanpa Nama')}</h4>
+                </div>
+                <div class="mt-2 flex items-center gap-1.5">
+                  <a href="http://${escapeHtml(ap.ip)}" target="_blank" rel="noopener noreferrer" title="Buka Web AP/Radio" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-xs font-mono font-semibold transition-colors">
+                    ${escapeHtml(ap.ip)}
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                  <button type="button" onclick="copyIpToClipboard('${escapeHtml(ap.ip)}')" title="Salin IP" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <span class="shrink-0 px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase ${isDown ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                ${isDown ? 'DOWN' : 'UP'}
+              </span>
             </div>
-            
-            <form id="customerForm" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Nama Pelanggan</label>
-                    <input type="text" id="customerName" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">IP Address</label>
-                    <input type="text" id="customerIP" required pattern="^10\.10\.(10|21|30)\.\d{1,3}$" placeholder="10.10.21.1" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Wilayah</label>
-                    <select id="customerWilayah" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <option value="">Pilih Wilayah</option>
-                        <option value="1">Wilayah 1</option>
-                        <option value="2">Wilayah 2</option>
-                        <option value="3">Wilayah 3</option>
-                    </select>
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Modem</label>
-                    <select id="customerModem" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <option value="">Pilih Modem</option>
-                        <option value="TP-Link">TP-Link</option>
-                        <option value="D-link">D-link</option>
-                        <option value="Tenda">Tenda</option>
-                        <option value="Mercusys">Mercusys</option>
-                        <option value="ZTE">ZTE</option>
-                        <option value="Huawei">Huawei</option>
-                        <option value="Fiberhome">Fiberhome</option>
-                        <option value="zyrex">Zyrex</option>
-                    </select>
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Paket</label>
-                    <select id="customerPaket" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <option value="">Pilih Paket</option>
-                        <option value="regular">Regular</option>
-                        <option value="50k">Premium 50k</option>
-                    </select>
-                </div>
-                
-                <div class="flex space-x-3 pt-4">
-                    <button type="button" id="cancelBtn" class="flex-1 px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
-                        Batal
-                    </button>
-                    <button type="submit" id="saveBtn" class="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                        Simpan
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Update:</span>
+              <span class="text-slate-600 font-medium">${escapeHtml(ap.updated_at || '-')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
 
-    <script>
-        // Data pelanggan - Load from localStorage or use default data
-        let customers = JSON.parse(localStorage.getItem('serinWifiCustomers')) || [
-            {name: "anto", ip: "10.10.21.1", wilayah: "1", modem: "TP-Link", paket: "regular"},
-            {name: "asmari", ip: "10.10.21.2", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "angga (50k)", ip: "10.10.21.3", wilayah: "1", modem: "Tenda", paket: "50k"},
-            {name: "budi", ip: "10.10.21.4", wilayah: "1", modem: "TP-Link", paket: "regular"},
-            {name: "dayat", ip: "10.10.21.5", wilayah: "1", modem: "TP-Link", paket: "regular"},
-            {name: "sanah", ip: "10.10.21.6", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "cak-igin", ip: "10.10.21.7", wilayah: "1", modem: "TP-Link", paket: "regular"},
-            {name: "tklaela", ip: "10.10.21.8", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "ucik", ip: "10.10.21.9", wilayah: "1", modem: "TP-Link", paket: "regular"},
-            {name: "yuli", ip: "10.10.21.10", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "wiwik", ip: "10.10.21.11", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "bagus", ip: "10.10.21.12", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "imatoyo", ip: "10.10.21.13", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "yoyok", ip: "10.10.21.14", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "adhim", ip: "10.10.21.15", wilayah: "1", modem: "TP-Link", paket: "regular"},
-            {name: "ali", ip: "10.10.21.16", wilayah: "1", modem: "Mercusys", paket: "regular"},
-            {name: "suntomo", ip: "10.10.21.17", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "dina", ip: "10.10.21.18", wilayah: "1", modem: "D-link", paket: "regular"},
-            {name: "yusum (50k)", ip: "10.10.21.19", wilayah: "1", modem: "Tenda", paket: "50k"},
-            {name: "subhan (50k)", ip: "10.10.21.20", wilayah: "1", modem: "TP-Link", paket: "50k"},
-            {name: "roki (50k)", ip: "10.10.21.21", wilayah: "1", modem: "D-link", paket: "50k"},
-            {name: "obet", ip: "10.10.21.22", wilayah: "1", modem: "Tenda", paket: "regular"},
-            {name: "aditkrim (50k)", ip: "10.10.21.23", wilayah: "1", modem: "D-link", paket: "50k"},
-            {name: "sofiarip (50k)", ip: "10.10.21.24", wilayah: "1", modem: "Tenda", paket: "50k"},
-            {name: "vina (50k)", ip: "10.10.21.25", wilayah: "1", modem: "Tenda", paket: "50k"},
-            {name: "dicky (50k)", ip: "10.10.21.26", wilayah: "1", modem: "D-link", paket: "50k"},
-            {name: "riski", ip: "10.10.10.250", wilayah: "2", modem: "D-link", paket: "regular"},
-            {name: "ulan (50k)", ip: "10.10.10.251", wilayah: "2", modem: "D-link", paket: "50k"},
-            {name: "ferdi", ip: "10.10.10.252", wilayah: "2", modem: "TP-Link", paket: "regular"},
-            {name: "cak kari (50k)", ip: "10.10.10.253", wilayah: "2", modem: "D-link", paket: "50k"},
-            {name: "irwan", ip: "10.10.10.249", wilayah: "2", modem: "D-link", paket: "regular"},
-            {name: "wait (50k)", ip: "10.10.10.248", wilayah: "2", modem: "Tenda", paket: "50k"},
-            {name: "sipol", ip: "10.10.10.247", wilayah: "2", modem: "Tenda", paket: "regular"},
-            {name: "sofyan", ip: "10.10.10.246", wilayah: "2", modem: "Tenda", paket: "regular"},
-            {name: "budiasmr", ip: "10.10.10.245", wilayah: "2", modem: "Tenda", paket: "regular"},
-            {name: "ZTE-5G", ip: "10.10.10.1", wilayah: "3", modem: "ZTE", paket: "regular"},
-            {name: "tenda cak igin", ip: "10.10.10.2", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "eka", ip: "10.10.10.3", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "deket tiang rahem", ip: "10.10.10.4", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "bu iin", ip: "10.10.10.5", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "rofi", ip: "10.10.10.6", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "nuri timurnya obet", ip: "10.10.10.7", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "bek har", ip: "10.10.10.8", wilayah: "3", modem: "Fiberhome", paket: "regular"},
-            {name: "dani", ip: "10.10.10.9", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "rajak", ip: "10.10.10.10", wilayah: "3", modem: "Huawei", paket: "regular"},
-            {name: "devi", ip: "10.10.10.11", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "yu rofi", ip: "10.10.10.12", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "imron", ip: "10.10.10.13", wilayah: "3", modem: "Huawei", paket: "regular"},
-            {name: "ifah", ip: "10.10.10.14", wilayah: "3", modem: "Huawei", paket: "regular"},
-            {name: "pak alan", ip: "10.10.10.15", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "juriya", ip: "10.10.10.16", wilayah: "3", modem: "Huawei", paket: "regular"},
-            {name: "ba to pijat", ip: "10.10.10.17", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "fahri", ip: "10.10.10.18", wilayah: "3", modem: "Fiberhome", paket: "regular"},
-            {name: "bek sucip", ip: "10.10.10.19", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "p. bakir", ip: "10.10.10.20", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "hamzah", ip: "10.10.10.21", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "misuk", ip: "10.10.10.22", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "senol", ip: "10.10.10.23", wilayah: "3", modem: "ZTE", paket: "regular"},
-            {name: "p. Rizal / luz", ip: "10.10.10.24", wilayah: "3", modem: "Fiberhome", paket: "regular"},
-            {name: "cak essan", ip: "10.10.10.25", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "tiang rosi", ip: "10.10.10.26", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "sugeng", ip: "10.10.10.27", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "afi sodara wulan", ip: "10.10.10.28", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "lek apan", ip: "10.10.10.29", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "bu faiz", ip: "10.10.10.30", wilayah: "3", modem: "ZTE", paket: "regular"},
-            {name: "halili", ip: "10.10.10.31", wilayah: "3", modem: "Mercusys", paket: "regular"},
-            {name: "warung kikil", ip: "10.10.10.32", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "ahmad", ip: "10.10.10.33", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "riski juto", ip: "10.10.10.34", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "candra", ip: "10.10.10.35", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "mbahnya rizki", ip: "10.10.10.36", wilayah: "3", modem: "Mercusys", paket: "regular"},
-            {name: "iin", ip: "10.10.10.37", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "cak essan dapur", ip: "10.10.10.38", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "aril", ip: "10.10.10.39", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "jerry", ip: "10.10.10.40", wilayah: "3", modem: "Mercusys", paket: "regular"},
-            {name: "pipin", ip: "10.10.10.41", wilayah: "3", modem: "Huawei", paket: "regular"},
-            {name: "iyan kikil", ip: "10.10.10.42", wilayah: "3", modem: "Huawei", paket: "regular"},
-            {name: "lek si rongsokan", ip: "10.10.10.43", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "peng", ip: "10.10.10.44", wilayah: "3", modem: "Fiberhome", paket: "regular"},
-            {name: "p. romi", ip: "10.10.10.45", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "wiro", ip: "10.10.10.46", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "bu lia", ip: "10.10.10.47", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "fadli", ip: "10.10.10.48", wilayah: "3", modem: "Fiberhome", paket: "regular"},
-            {name: "pak lim", ip: "10.10.10.49", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "maki", ip: "10.10.10.50", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "iwan", ip: "10.10.10.51", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "ramli", ip: "10.10.10.52", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "di rumah salim", ip: "10.10.10.53", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "kamelia", ip: "10.10.10.54", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "totok", ip: "10.10.10.55", wilayah: "3", modem: "D-link", paket: "regular"},
-            {name: "endut", ip: "10.10.10.56", wilayah: "3", modem: "zyrex", paket: "regular"},
-            {name: "venti", ip: "10.10.10.57", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "tomo mi ayam", ip: "10.10.10.58", wilayah: "3", modem: "TP-Link", paket: "regular"},
-            {name: "dodo timur lapangan", ip: "10.10.10.59", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "novi lapangan", ip: "10.10.10.60", wilayah: "3", modem: "Tenda", paket: "regular"},
-            {name: "pak ferdi", ip: "10.10.10.61", wilayah: "3", modem: "ZTE", paket: "regular"},
-            {name: "cici_lek samsul", ip: "10.10.10.62", wilayah: "3", modem: "ZTE", paket: "regular"}
-        ];
-
-        let filteredCustomers = [...customers];
-
-        // Save data to localStorage
-        function saveToLocalStorage() {
-            localStorage.setItem('serinWifiCustomers', JSON.stringify(customers));
+    window.setPppFilter = function (filter) {
+      pppFilter = filter;
+      document.querySelectorAll('.ppp-filter-btn').forEach(btn => {
+        if (btn.dataset.pppFilter === filter) {
+          btn.className = "ppp-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition-all";
+        } else {
+          btn.className = "ppp-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all";
         }
+      });
+      renderPppoeView();
+      if (window.lucide) window.lucide.createIcons();
+    };
 
-        // Get modem icon
-        function getModemIcon(modem) {
-            const icons = {
-                'TP-Link': '🔵',
-                'D-link': '🟢', 
-                'Tenda': '🟡',
-                'Mercusys': '🟣',
-                'ZTE': '🔴',
-                'Huawei': '🟠',
-                'Fiberhome': '⚪',
-                'zyrex': '⚫'
-            };
-            return icons[modem] || '📶';
+    window.renderPppoeView = function () {
+      const q = (document.getElementById('ppp-search')?.value || '').toLowerCase().trim();
+      let list = Object.values(appState.pppoe || {});
+
+      // Sort offline first
+      list.sort((a, b) => {
+        if (a.status === b.status) return (a.username || '').localeCompare(b.username || '');
+        return a.status === 'offline' ? -1 : 1;
+      });
+
+      if (pppFilter !== 'all') {
+        list = list.filter(x => x.status === pppFilter);
+      }
+      if (q) {
+        list = list.filter(u =>
+          (u.username || '').toLowerCase().includes(q) ||
+          (u.ip || '').toLowerCase().includes(q) ||
+          (u.mac || '').toLowerCase().includes(q) ||
+          (u.profile || '').toLowerCase().includes(q)
+        );
+      }
+
+      const tbody = document.getElementById('ppp-tbody');
+      const mobList = document.getElementById('ppp-mobile-list');
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-500">Tidak ada pelanggan PPPoE yang sesuai pencarian.</td></tr>`;
+        mobList.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">Tidak ada pelanggan PPPoE yang sesuai pencarian.</div>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(u => {
+        const isOff = u.status === 'offline';
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-5 font-bold text-slate-900">${escapeHtml(u.username)}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${isOff ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                <span class="w-1.5 h-1.5 rounded-full ${isOff ? 'bg-rose-600' : 'bg-emerald-600'}"></span>
+                ${isOff ? 'Offline' : 'Online'}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">${renderIpLinkHtml(u.ip)}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-500">${escapeHtml(u.mac || '-')}</td>
+            <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(u.profile || '-')}</span></td>
+            <td class="py-3.5 px-4 text-xs ${isOff ? 'text-rose-600 font-medium' : 'text-slate-400'}">${escapeHtml(u.reason || '-')}</td>
+            <td class="py-3.5 px-5 text-right text-xs text-slate-500">${escapeHtml(u.updated_at || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      mobList.innerHTML = list.map(u => {
+        const isOff = u.status === 'offline';
+        return `
+          <div class="p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm text-slate-900">${escapeHtml(u.username)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${isOff ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                ${isOff ? 'Offline' : 'Online'}
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <div class="flex items-center gap-1.5">
+                <span>IP Modem:</span>
+                ${renderIpLinkHtml(u.ip)}
+              </div>
+              <span>Paket: <strong class="text-slate-700">${escapeHtml(u.profile || '-')}</strong></span>
+            </div>
+            <div class="font-mono text-[11px] text-slate-400">MAC: ${escapeHtml(u.mac || '-')}</div>
+            <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
+              <span class="${isOff ? 'text-rose-600 font-medium' : 'text-slate-400'}">${escapeHtml(u.reason || 'Terhubung normal')}</span>
+              <span class="text-slate-400">${escapeHtml(u.updated_at || '-')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // =====================================================================
+    // 6. NAVIGASI TAB & HYBRID AUTH MODAL
+    // =====================================================================
+    window.switchTab = function (tabName) {
+      currentTab = tabName;
+      const views = ['dashboard', 'netwatch', 'pppoe', 'settings'];
+      const titles = {
+        dashboard: 'Dashboard Ringkasan',
+        netwatch: 'Netwatch AP (Infrastruktur)',
+        pppoe: 'Pelanggan PPPoE',
+        settings: 'Pengaturan & Integrasi Firebase'
+      };
+
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== tabName);
+      });
+
+      document.getElementById('page-title').textContent = titles[tabName] || 'Serin Wifi NOC';
+
+      // Update Desktop & Mobile active nav state
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isTarget = btn.dataset.nav === tabName;
+        if (btn.closest('aside')) {
+          btn.className = isTarget
+            ? "nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-indigo-50 text-indigo-700"
+            : "nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all";
+        } else {
+          btn.className = isTarget
+            ? "nav-btn relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50/80 transition-all"
+            : "nav-btn relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 transition-all";
         }
+      });
 
-        // Create customer card
-        function createCustomerCard(customer) {
-            const isPremium = customer.paket === '50k';
-            return `
-                <div class="bg-white rounded-xl shadow-lg p-6 card-hover border-l-4 ${isPremium ? 'border-l-yellow-400' : 'border-l-blue-400'}">
-                    <div class="flex items-start justify-between mb-4">
-                        <div class="flex items-center space-x-3">
-                            <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
-                                ${customer.name.charAt(0).toUpperCase()}
-                            </div>
-                            <div>
-                                <h3 class="font-semibold text-gray-900 text-lg">${customer.name}</h3>
-                                ${isPremium ? '<span class="inline-block bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full font-medium">Premium 50k</span>' : ''}
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-gray-600 text-sm">IP Address</span>
-                            <a href="http://${customer.ip}" target="_blank" class="font-mono text-sm bg-gray-100 hover:bg-blue-100 px-2 py-1 rounded transition-colors text-blue-600 hover:text-blue-800 hover:underline">${customer.ip}</a>
-                        </div>
-                        
-                        <div class="flex items-center justify-between">
-                            <span class="text-gray-600 text-sm">Wilayah</span>
-                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm font-medium">Wil ${customer.wilayah}</span>
-                        </div>
-                        
-                        <div class="flex items-center justify-between">
-                            <span class="text-gray-600 text-sm">Modem</span>
-                            <span class="flex items-center space-x-1">
-                                <span>${getModemIcon(customer.modem)}</span>
-                                <span class="text-sm font-medium">${customer.modem}</span>
-                            </span>
-                        </div>
-                    </div>
-                    
-                    <!-- Action Buttons -->
-                    <div class="mt-4 pt-4 border-t border-gray-200 flex space-x-2">
-                        <button onclick="editCustomer('${customer.ip}')" class="flex-1 px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors">
-                            ✏️ Edit
-                        </button>
-                        <button onclick="deleteCustomer('${customer.ip}')" class="flex-1 px-3 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors">
-                            🗑️ Hapus
-                        </button>
-                    </div>
-                </div>
-            `;
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.openAuthModal = function () {
+      if (currentUser) {
+        // Logout action
+        currentUser = null;
+        if (!IS_PREVIEW && auth) signOut(auth).catch(() => {});
+        updateRoleUI();
+        showToast('Berhasil keluar dari sesi akun.', 'info');
+        return;
+      }
+      document.getElementById('auth-modal').classList.remove('hidden');
+    };
+
+    window.closeAuthModal = function () {
+      document.getElementById('auth-modal').classList.add('hidden');
+    };
+
+    window.setLoginMode = function (mode) {
+      loginMode = mode;
+      const btnAdmin = document.getElementById('tab-role-admin');
+      const btnTek = document.getElementById('tab-role-teknisi');
+      const fieldEmail = document.getElementById('field-admin-email');
+      const fieldUser = document.getElementById('field-teknisi-user');
+
+      if (mode === 'admin') {
+        btnAdmin.className = "py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all";
+        btnTek.className = "py-2 rounded-lg text-xs font-semibold text-slate-600 transition-all";
+        fieldEmail.classList.remove('hidden');
+        fieldUser.classList.add('hidden');
+      } else {
+        btnTek.className = "py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all";
+        btnAdmin.className = "py-2 rounded-lg text-xs font-semibold text-slate-600 transition-all";
+        fieldUser.classList.remove('hidden');
+        fieldEmail.classList.add('hidden');
+      }
+    };
+
+    window.handleHybridLogin = async function (e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const username = document.getElementById('login-username').value.trim();
+      const pass = document.getElementById('login-pass').value;
+
+      if (IS_PREVIEW) {
+        const displayName = loginMode === 'admin' ? (email || 'Admin NOC') : (username || 'Teknisi 01');
+        currentUser = { name: displayName, role: loginMode === 'admin' ? 'Admin' : 'Teknisi' };
+        updateRoleUI();
+        closeAuthModal();
+        showToast(`Login berhasil sebagai ${currentUser.role} (${currentUser.name})`, 'success');
+        return;
+      }
+
+      try {
+        if (loginMode === 'admin') {
+          const cred = await signInWithEmailAndPassword(auth, email, pass);
+          currentUser = { name: cred.user.email, role: 'Admin' };
+        } else {
+          const snap = await get(child(ref(db), `users/${username}`));
+          if (!snap.exists() || String(snap.val().pin) !== String(pass)) {
+            throw new Error('Username atau PIN Teknisi tidak cocok.');
+          }
+          currentUser = { name: username, role: 'Teknisi' };
         }
+        updateRoleUI();
+        closeAuthModal();
+        showToast(`Selamat datang, ${currentUser.name} (${currentUser.role})`, 'success');
+      } catch (err) {
+        showToast('Login gagal: ' + err.message, 'error');
+      }
+    };
 
-        // Render customers
-        function renderCustomers() {
-            const grid = document.getElementById('customerGrid');
-            const noResults = document.getElementById('noResults');
-            
-            if (filteredCustomers.length === 0) {
-                grid.innerHTML = '';
-                noResults.classList.remove('hidden');
-            } else {
-                noResults.classList.add('hidden');
-                grid.innerHTML = filteredCustomers.map(createCustomerCard).join('');
-            }
-            
-            // Update counter
-            document.getElementById('totalCustomers').textContent = `${filteredCustomers.length} Pelanggan`;
-        }
+    function updateRoleUI() {
+      const avatar = document.getElementById('role-avatar');
+      const nameEl = document.getElementById('role-name');
+      const badgeEl = document.getElementById('role-badge');
+      const btnEl = document.getElementById('sidebar-auth-btn');
 
-        // Filter function
-        function filterCustomers() {
-            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
-            const wilayahFilter = document.getElementById('wilayahFilter').value;
-            const modemFilter = document.getElementById('modemFilter').value;
-            const paketFilter = document.getElementById('paketFilter').value;
+      if (!currentUser) {
+        avatar.textContent = 'GU';
+        avatar.className = "w-8 h-8 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs";
+        nameEl.textContent = 'Guest Viewer';
+        badgeEl.textContent = 'Publik / Read-Only';
+        badgeEl.className = "inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-600";
+        btnEl.innerHTML = `<i data-lucide="log-in" class="w-3.5 h-3.5"></i><span>Login Admin / Teknisi</span>`;
+      } else {
+        const initials = currentUser.name.substring(0, 2).toUpperCase();
+        const isAdmin = currentUser.role === 'Admin';
+        avatar.textContent = initials;
+        avatar.className = isAdmin
+          ? "w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs"
+          : "w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs";
+        nameEl.textContent = currentUser.name;
+        badgeEl.textContent = isAdmin ? 'Administrator NOC' : 'Teknisi Lapangan';
+        badgeEl.className = isAdmin
+          ? "inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700"
+          : "inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700";
+        btnEl.innerHTML = `<i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Logout Sesi</span>`;
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
 
-            filteredCustomers = customers.filter(customer => {
-                const matchesSearch = customer.name.toLowerCase().includes(searchTerm) || 
-                                    customer.ip.includes(searchTerm);
-                const matchesWilayah = !wilayahFilter || customer.wilayah === wilayahFilter;
-                const matchesModem = !modemFilter || customer.modem === modemFilter;
-                const matchesPaket = !paketFilter || customer.paket === paketFilter;
-                
-                return matchesSearch && matchesWilayah && matchesModem && matchesPaket;
-            });
+    // =====================================================================
+    // 7. HELPER: TOAST NOTIFICATION & XSS ESCAPE
+    // =====================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
 
-            renderCustomers();
-        }
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
 
-        // Reset filters
-        function resetFilters() {
-            document.getElementById('searchInput').value = '';
-            document.getElementById('wilayahFilter').value = '';
-            document.getElementById('modemFilter').value = '';
-            document.getElementById('paketFilter').value = '';
-            filteredCustomers = [...customers];
-            renderCustomers();
-        }
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-octagon',
+        info: 'info'
+      };
 
-        // Modal management
-        let isEditMode = false;
-        let editingCustomerIP = null;
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs font-semibold transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+        <span class="leading-snug">${escapeHtml(message)}</span>
+      `;
 
-        function openModal(title = 'Tambah Pelanggan') {
-            document.getElementById('modalTitle').textContent = title;
-            document.getElementById('customerModal').classList.remove('hidden');
-        }
+      container.appendChild(toast);
+      if (window.lucide) window.lucide.createIcons();
 
-        function closeModal() {
-            document.getElementById('customerModal').classList.add('hidden');
-            document.getElementById('customerForm').reset();
-            isEditMode = false;
-            editingCustomerIP = null;
-        }
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
+    }
 
-        function addCustomer() {
-            isEditMode = false;
-            openModal('Tambah Pelanggan');
-        }
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
 
-        function editCustomer(ip) {
-            const customer = customers.find(c => c.ip === ip);
-            if (!customer) return;
-
-            isEditMode = true;
-            editingCustomerIP = ip;
-            
-            // Fill form with customer data
-            document.getElementById('customerName').value = customer.name;
-            document.getElementById('customerIP').value = customer.ip;
-            document.getElementById('customerWilayah').value = customer.wilayah;
-            document.getElementById('customerModem').value = customer.modem;
-            document.getElementById('customerPaket').value = customer.paket;
-            
-            openModal('Edit Pelanggan');
-        }
-
-        function deleteCustomer(ip) {
-            const customer = customers.find(c => c.ip === ip);
-            if (!customer) return;
-
-            if (confirm(`Apakah Anda yakin ingin menghapus pelanggan "${customer.name}"?`)) {
-                const index = customers.findIndex(c => c.ip === ip);
-                customers.splice(index, 1);
-                saveToLocalStorage(); // Save to localStorage
-                filterCustomers();
-                
-                // Show success message
-                showNotification('Pelanggan berhasil dihapus!', 'success');
-            }
-        }
-
-        function saveCustomer(event) {
-            event.preventDefault();
-            
-            const formData = {
-                name: document.getElementById('customerName').value.trim(),
-                ip: document.getElementById('customerIP').value.trim(),
-                wilayah: document.getElementById('customerWilayah').value,
-                modem: document.getElementById('customerModem').value,
-                paket: document.getElementById('customerPaket').value
-            };
-
-            // Validation
-            if (!formData.name || !formData.ip || !formData.wilayah || !formData.modem || !formData.paket) {
-                showNotification('Semua field harus diisi!', 'error');
-                return;
-            }
-
-            // Check IP format
-            const ipPattern = /^10\.10\.(10|21|30)\.\d{1,3}$/;
-            if (!ipPattern.test(formData.ip)) {
-                showNotification('Format IP Address tidak valid! Gunakan format 10.10.x.x', 'error');
-                return;
-            }
-
-            // Check if IP already exists (except when editing)
-            const existingCustomer = customers.find(c => c.ip === formData.ip);
-            if (existingCustomer && (!isEditMode || formData.ip !== editingCustomerIP)) {
-                showNotification('IP Address sudah digunakan!', 'error');
-                return;
-            }
-
-            if (isEditMode) {
-                // Update existing customer
-                const index = customers.findIndex(c => c.ip === editingCustomerIP);
-                customers[index] = formData;
-                saveToLocalStorage(); // Save to localStorage
-                showNotification('Data pelanggan berhasil diperbarui!', 'success');
-            } else {
-                // Add new customer
-                customers.push(formData);
-                saveToLocalStorage(); // Save to localStorage
-                showNotification('Pelanggan baru berhasil ditambahkan!', 'success');
-            }
-
-            closeModal();
-            filterCustomers();
-        }
-
-        function showNotification(message, type = 'success') {
-            const notification = document.createElement('div');
-            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white z-50 ${
-                type === 'success' ? 'bg-green-600' : 'bg-red-600'
-            }`;
-            notification.textContent = message;
-            
-            document.body.appendChild(notification);
-            
-            setTimeout(() => {
-                notification.remove();
-            }, 3000);
-        }
-
-        // Event listeners
-        document.getElementById('searchInput').addEventListener('input', filterCustomers);
-        document.getElementById('wilayahFilter').addEventListener('change', filterCustomers);
-        document.getElementById('modemFilter').addEventListener('change', filterCustomers);
-        document.getElementById('paketFilter').addEventListener('change', filterCustomers);
-        document.getElementById('resetBtn').addEventListener('click', resetFilters);
-        
-        // Modal event listeners
-        document.getElementById('addCustomerBtn').addEventListener('click', addCustomer);
-        document.getElementById('closeModal').addEventListener('click', closeModal);
-        document.getElementById('cancelBtn').addEventListener('click', closeModal);
-        document.getElementById('customerForm').addEventListener('submit', saveCustomer);
-        
-        // Close modal when clicking outside
-        document.getElementById('customerModal').addEventListener('click', function(e) {
-            if (e.target === this) {
-                closeModal();
-            }
+    // =====================================================================
+    // 8. SINGLE-FILE SERVICE WORKER REGISTRATION (PWA)
+    // =====================================================================
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        self.addEventListener('install', (e) => self.skipWaiting());
+        self.addEventListener('activate', (e) => self.clients.claim());
+        self.addEventListener('fetch', (e) => {
+          e.respondWith(fetch(e.request).catch(() => new Response('Offline mode')));
         });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
 
-        // Initial render
-        renderCustomers();
-    </script>
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97ceeed065fcdfc6',t:'MTc1NzUwNzM4Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      initSystem();
+    });
+  </script>
+</body>
 </html>
