@@ -50,6 +50,8 @@
       -webkit-backdrop-filter: blur(12px);
     }
     /* Custom subtle scrollbar */
+    /* Saat belum login, semua konten aplikasi disembunyikan */
+    body.locked > :not(#login-gate):not(#toast-container):not(script) { display: none !important; }
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -66,10 +68,10 @@
     }
   </style>
 </head>
-<body class="antialiased selection:bg-indigo-100 selection:text-indigo-800">
+<body class="locked antialiased selection:bg-indigo-100 selection:text-indigo-800">
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- App Layout Wrapper -->
   <div class="min-h-screen flex flex-col md:flex-row">
@@ -185,7 +187,7 @@
             </button>
 
             <!-- Mobile Auth Trigger -->
-            <button onclick="openAuthModal()" class="md:hidden p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50" title="Login / Akun">
+            <button onclick="openAuthModal()" class="md:hidden p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50" title="Logout">
               <i data-lucide="user-check" class="w-4 h-4"></i>
             </button>
           </div>
@@ -504,55 +506,31 @@ const firebaseConfig = {
     </button>
   </nav>
 
-  <!-- HYBRID LOGIN MODAL (ADMIN & TEKNISI) -->
-  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5 animate-in fade-in zoom-in-95 duration-150">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
-            <i data-lucide="shield-check" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-slate-900">Login Akses NOC</h3>
-            <p class="text-xs text-slate-500">Pilih peran Admin atau Teknisi Lapangan</p>
-          </div>
+  <!-- LOGIN GATE (WAJIB LOGIN SEBELUM MELIHAT APLIKASI) -->
+  <div id="login-gate" class="fixed inset-0 z-[60] bg-slate-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-sm space-y-6">
+      <div class="text-center space-y-3">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-indigo-200">
+          <i data-lucide="wifi" class="w-7 h-7"></i>
         </div>
-        <button onclick="closeAuthModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <!-- Role Tabs -->
-      <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
-        <button id="tab-role-admin" onclick="setLoginMode('admin')" class="py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all">Admin NOC</button>
-        <button id="tab-role-teknisi" onclick="setLoginMode('teknisi')" class="py-2 rounded-lg text-xs font-semibold text-slate-600 transition-all">Teknisi Lapangan</button>
-      </div>
-
-      <!-- Form -->
-      <form id="login-form" onsubmit="handleHybridLogin(event)" class="space-y-4">
-        <div id="field-admin-email">
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Email Admin (Firebase Auth)</label>
-          <input id="login-email" type="email" placeholder="admin@serinwifi.id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
-        </div>
-
-        <div id="field-teknisi-user" class="hidden">
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Username Teknisi</label>
-          <input id="login-username" type="text" placeholder="teknisi1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
-        </div>
-
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Password / PIN Akses</label>
-          <input id="login-pass" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          <h1 class="text-xl font-bold text-slate-900">Serin Wifi NOC</h1>
+          <p class="text-sm text-slate-500">Silakan login untuk mengakses monitor jaringan</p>
         </div>
+      </div>
 
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-[11px] text-slate-500">
-          <strong>Info Mode Preview:</strong> Anda dapat memasukkan email/username apa saja dengan password bebas untuk menguji tampilan badge peran.
+      <form id="login-form" onsubmit="handleLogin(event)" class="bg-white rounded-2xl border border-slate-200/80 shadow-soft p-6 space-y-4">
+        <div>
+          <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1">Email / Username</label>
+          <input id="login-email" type="text" required autocomplete="username" autocapitalize="none" placeholder="admin@serinwifi.id atau teknisi1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
         </div>
-
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onclick="closeAuthModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">Masuk Sekarang</button>
+        <div>
+          <label for="login-pass" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+          <input id="login-pass" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
         </div>
+        <p id="login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+        <button id="login-submit" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-all">Masuk</button>
+        <p id="login-preview-note" class="hidden text-[11px] text-slate-500 text-center">Mode Preview: isi email &amp; password apa saja untuk mencoba.</p>
       </form>
     </div>
   </div>
@@ -563,7 +541,7 @@ const firebaseConfig = {
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, onValue, set, get, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     // =====================================================================
     // 1. KONFIGURASI UTAMA (UBAH IS_PREVIEW KE false SAAT LIVE)
@@ -589,7 +567,7 @@ const firebaseConfig = {
     let nwFilter = 'all';
     let pppFilter = 'all';
     let modemPort = '80';
-    let loginMode = 'admin';
+    const LOGIN_DOMAIN = '@serinwifi.id'; // username tanpa '@' otomatis ditambah domain ini
     let currentUser = null; // { name, role: 'Admin' | 'Teknisi' }
 
     // =====================================================================
@@ -684,45 +662,104 @@ const firebaseConfig = {
     // =====================================================================
     // 3. INISIALISASI FIREBASE ATAU MODE PREVIEW
     // =====================================================================
-    function initSystem() {
-      if (!IS_PREVIEW) {
-        try {
-          const app = initializeApp(firebaseConfig);
-          db = getDatabase(app);
-          auth = getAuth(app);
+    let unsubscribers = [];
 
-          // Update UI badges to Live Firebase
-          updateModeBadges(true);
-          document.getElementById('btn-simulate').classList.add('hidden');
+    function lockApp() {
+      document.body.classList.add('locked');
+      document.getElementById('login-gate').classList.remove('hidden');
+    }
+    function unlockApp() {
+      document.body.classList.remove('locked');
+      document.getElementById('login-gate').classList.add('hidden');
+      document.getElementById('login-pass').value = '';
+      renderAll();
+    }
 
-          // Real-time Listeners (onValue)
-          onValue(ref(db, 'summary'), (snapshot) => {
-            if (snapshot.exists()) {
-              appState.summary = snapshot.val();
-              renderAll();
-            }
-          });
+    function stopListeners() {
+      unsubscribers.forEach(u => { try { u(); } catch (e) {} });
+      unsubscribers = [];
+    }
 
-          onValue(ref(db, 'netwatch'), (snapshot) => {
-            appState.netwatch = snapshot.exists() ? snapshot.val() : {};
-            recalculateSummaryFromLocal();
-            renderAll();
-          });
+    function startListeners() {
+      stopListeners();
+      const onErr = (err) => {
+        console.error(err);
+        showToast('Gagal membaca data: ' + err.message, 'error');
+      };
 
-          onValue(ref(db, 'pppoe'), (snapshot) => {
-            appState.pppoe = snapshot.exists() ? snapshot.val() : {};
-            recalculateSummaryFromLocal();
-            renderAll();
-          });
-
-          showToast('Terhubung ke Firebase Realtime Database', 'success');
-        } catch (err) {
-          console.error('Firebase Init Error:', err);
-          showToast('Gagal memuat Firebase: ' + err.message, 'error');
+      unsubscribers.push(onValue(ref(db, 'summary'), (snapshot) => {
+        if (snapshot.exists()) {
+          appState.summary = snapshot.val();
+          renderAll();
         }
-      } else {
-        updateModeBadges(false);
+      }, onErr));
+
+      unsubscribers.push(onValue(ref(db, 'netwatch'), (snapshot) => {
+        appState.netwatch = snapshot.exists() ? snapshot.val() : {};
+        recalculateSummaryFromLocal();
         renderAll();
+      }, onErr));
+
+      unsubscribers.push(onValue(ref(db, 'pppoe'), (snapshot) => {
+        appState.pppoe = snapshot.exists() ? snapshot.val() : {};
+        recalculateSummaryFromLocal();
+        renderAll();
+      }, onErr));
+    }
+
+    async function loadProfile(user) {
+      // Profil di users/{uid} = { name, role: "Admin" | "Teknisi" }. Default: Teknisi (read-only).
+      let name = user.email || 'User';
+      let role = 'Teknisi';
+      try {
+        const snap = await get(ref(db, `users/${user.uid}`));
+        if (snap.exists()) {
+          const v = snap.val();
+          if (v.name) name = v.name;
+          if (v.role === 'Admin') role = 'Admin';
+        }
+      } catch (e) { /* tetap Teknisi */ }
+      currentUser = { name, role };
+      updateRoleUI();
+    }
+
+    function initSystem() {
+      if (window.lucide) window.lucide.createIcons();
+
+      if (IS_PREVIEW) {
+        document.getElementById('login-preview-note').classList.remove('hidden');
+        updateModeBadges(false);
+        lockApp();
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        auth = getAuth(app);
+
+        updateModeBadges(true);
+        document.getElementById('btn-simulate').classList.add('hidden');
+        lockApp();
+
+        // Sesi login disimpan otomatis oleh Firebase Auth; listener data hanya jalan setelah login.
+        onAuthStateChanged(auth, async (user) => {
+          if (!user) {
+            stopListeners();
+            currentUser = null;
+            appState.netwatch = {};
+            appState.pppoe = {};
+            lockApp();
+            return;
+          }
+          await loadProfile(user);
+          unlockApp();
+          startListeners();
+          showToast('Terhubung ke Firebase Realtime Database', 'success');
+        });
+      } catch (err) {
+        console.error('Firebase Init Error:', err);
+        showToast('Gagal memuat Firebase: ' + err.message, 'error');
       }
     }
 
@@ -761,6 +798,10 @@ const firebaseConfig = {
         return;
       }
       if (!db) return;
+      if (!currentUser || currentUser.role !== 'Admin') {
+        showToast('Hanya Admin yang boleh menginisialisasi database.', 'error');
+        return;
+      }
 
       try {
         const snapshot = await get(child(ref(db), 'summary'));
@@ -771,7 +812,6 @@ const firebaseConfig = {
         await set(ref(db, 'summary'), appState.summary);
         await set(ref(db, 'netwatch'), appState.netwatch);
         await set(ref(db, 'pppoe'), appState.pppoe);
-        await set(ref(db, 'users/teknisi1'), { username: 'teknisi1', pin: '1234', role: 'Teknisi' });
         showToast('Struktur awal database Firebase berhasil dibuat!', 'success');
       } catch (err) {
         showToast('Gagal setup database: ' + err.message, 'error');
@@ -1198,73 +1238,64 @@ const firebaseConfig = {
       if (window.lucide) window.lucide.createIcons();
     };
 
-    window.openAuthModal = function () {
-      if (currentUser) {
-        // Logout action
+    // Tombol "Logout" (sidebar & header mobile)
+    window.openAuthModal = async function () {
+      if (!currentUser) return;
+      if (IS_PREVIEW) {
         currentUser = null;
-        if (!IS_PREVIEW && auth) signOut(auth).catch(() => {});
         updateRoleUI();
+        lockApp();
         showToast('Berhasil keluar dari sesi akun.', 'info');
         return;
       }
-      document.getElementById('auth-modal').classList.remove('hidden');
+      try { await signOut(auth); } catch (e) { showToast('Gagal logout: ' + e.message, 'error'); }
     };
 
-    window.closeAuthModal = function () {
-      document.getElementById('auth-modal').classList.add('hidden');
-    };
-
-    window.setLoginMode = function (mode) {
-      loginMode = mode;
-      const btnAdmin = document.getElementById('tab-role-admin');
-      const btnTek = document.getElementById('tab-role-teknisi');
-      const fieldEmail = document.getElementById('field-admin-email');
-      const fieldUser = document.getElementById('field-teknisi-user');
-
-      if (mode === 'admin') {
-        btnAdmin.className = "py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all";
-        btnTek.className = "py-2 rounded-lg text-xs font-semibold text-slate-600 transition-all";
-        fieldEmail.classList.remove('hidden');
-        fieldUser.classList.add('hidden');
-      } else {
-        btnTek.className = "py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all";
-        btnAdmin.className = "py-2 rounded-lg text-xs font-semibold text-slate-600 transition-all";
-        fieldUser.classList.remove('hidden');
-        fieldEmail.classList.add('hidden');
+    function loginErrorMessage(err) {
+      switch (err && err.code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+        case 'auth/user-not-found':
+        case 'auth/invalid-email':
+          return 'Email/username atau password salah.';
+        case 'auth/too-many-requests':
+          return 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.';
+        case 'auth/user-disabled':
+          return 'Akun ini dinonaktifkan.';
+        case 'auth/network-request-failed':
+          return 'Koneksi internet bermasalah.';
+        default:
+          return 'Login gagal: ' + (err && err.message ? err.message : 'tidak diketahui');
       }
-    };
+    }
 
-    window.handleHybridLogin = async function (e) {
+    window.handleLogin = async function (e) {
       e.preventDefault();
-      const email = document.getElementById('login-email').value.trim();
-      const username = document.getElementById('login-username').value.trim();
+      const raw = document.getElementById('login-email').value.trim();
       const pass = document.getElementById('login-pass').value;
+      const errEl = document.getElementById('login-error');
+      const btn = document.getElementById('login-submit');
+      errEl.classList.add('hidden');
 
       if (IS_PREVIEW) {
-        const displayName = loginMode === 'admin' ? (email || 'Admin NOC') : (username || 'Teknisi 01');
-        currentUser = { name: displayName, role: loginMode === 'admin' ? 'Admin' : 'Teknisi' };
+        currentUser = { name: raw || 'Admin NOC', role: raw.toLowerCase().startsWith('admin') ? 'Admin' : 'Teknisi' };
         updateRoleUI();
-        closeAuthModal();
-        showToast(`Login berhasil sebagai ${currentUser.role} (${currentUser.name})`, 'success');
+        unlockApp();
+        showToast(`Login preview sebagai ${currentUser.role} (${currentUser.name})`, 'success');
         return;
       }
 
+      const email = raw.includes('@') ? raw : raw + LOGIN_DOMAIN;
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
       try {
-        if (loginMode === 'admin') {
-          const cred = await signInWithEmailAndPassword(auth, email, pass);
-          currentUser = { name: cred.user.email, role: 'Admin' };
-        } else {
-          const snap = await get(child(ref(db), `users/${username}`));
-          if (!snap.exists() || String(snap.val().pin) !== String(pass)) {
-            throw new Error('Username atau PIN Teknisi tidak cocok.');
-          }
-          currentUser = { name: username, role: 'Teknisi' };
-        }
-        updateRoleUI();
-        closeAuthModal();
-        showToast(`Selamat datang, ${currentUser.name} (${currentUser.role})`, 'success');
+        await signInWithEmailAndPassword(auth, email, pass);
       } catch (err) {
-        showToast('Login gagal: ' + err.message, 'error');
+        errEl.textContent = loginErrorMessage(err);
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
       }
     };
 
